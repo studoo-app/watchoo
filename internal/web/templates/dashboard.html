@@ -63,36 +63,40 @@
     </div>
   </div>
   {{if $c.Total}}
-  <form id="dashboard-filters" method="get" action="/" role="search" class="flex flex-wrap items-end gap-2 mb-4"
+  <form id="dashboard-filters" method="get" action="/" role="search" class="flex flex-col gap-2 mb-4"
         hx-get="/fragments/dashboard/repos" hx-trigger="change, input changed delay:300ms from:#dashboard-q"
         hx-target="#dashboard-cards" hx-swap="outerHTML">
-    <label class="flex flex-col gap-1">
-      <span class="text-xs text-base-content/70">{{t "web.dash.sort"}}</span>
-      <select name="sort" class="select select-sm w-44">
-        {{range .Content.Sorts}}<option value="{{.Value}}"{{if eq .Value $f.SortValue}} selected{{end}}>{{.Label}}</option>{{end}}
-      </select>
-    </label>
-    <label class="flex flex-col gap-1">
-      <span class="text-xs text-base-content/70">{{t "web.dash.filter_state"}}</span>
-      <select name="state" class="select select-sm w-36">
-        <option value="">{{t "web.dash.all_states"}}</option>
-        {{range .Content.States}}<option value="{{.Value}}"{{if eq .Value $f.State}} selected{{end}}>{{.Label}}</option>{{end}}
-      </select>
-    </label>
-    <label class="flex flex-col gap-1">
-      <span class="text-xs text-base-content/70">{{t "web.dash.search"}}</span>
-      <input id="dashboard-q" type="search" name="q" value="{{$f.Query}}" maxlength="200" autocomplete="off"
-             placeholder="{{t "web.dash.search_placeholder"}}" class="input input-sm w-52">
-    </label>
-    <label class="label cursor-pointer gap-2 h-8">
-      <input type="checkbox" name="warnings" value="1" class="checkbox checkbox-sm"{{if $f.Warnings}} checked{{end}}>
-      <span class="text-sm">{{t "web.dash.filter_warnings"}}</span>
-    </label>
-    <label class="label cursor-pointer gap-2 h-8">
-      <input type="checkbox" name="prs" value="1" class="checkbox checkbox-sm"{{if $f.PRs}} checked{{end}}>
-      <span class="text-sm">{{t "web.dash.filter_prs"}}</span>
-    </label>
-    <noscript><button type="submit" class="btn btn-sm">{{t "web.dash.filter_submit"}}</button></noscript>
+    <div class="flex flex-wrap items-end gap-2">
+      <label class="flex flex-col gap-1">
+        <span class="text-xs text-base-content/70">{{t "web.dash.sort"}}</span>
+        <select name="sort" class="select select-sm w-44">
+          {{range .Content.Sorts}}<option value="{{.Value}}"{{if eq .Value $f.SortValue}} selected{{end}}>{{.Label}}</option>{{end}}
+        </select>
+      </label>
+      <label class="flex flex-col gap-1">
+        <span class="text-xs text-base-content/70">{{t "web.dash.filter_state"}}</span>
+        <select name="state" class="select select-sm w-36">
+          <option value="">{{t "web.dash.all_states"}}</option>
+          {{range .Content.States}}<option value="{{.Value}}"{{if eq .Value $f.State}} selected{{end}}>{{.Label}}</option>{{end}}
+        </select>
+      </label>
+      <label class="flex flex-col gap-1 flex-1 min-w-52">
+        <span class="text-xs text-base-content/70">{{t "web.dash.search"}}</span>
+        <input id="dashboard-q" type="search" name="q" value="{{$f.Query}}" maxlength="200" autocomplete="off"
+               placeholder="{{t "web.dash.search_placeholder"}}" class="input input-sm w-full">
+      </label>
+    </div>
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <label class="label cursor-pointer gap-2 h-8">
+        <input type="checkbox" name="warnings" value="1" class="checkbox checkbox-sm"{{if $f.Warnings}} checked{{end}}>
+        <span class="text-sm">{{t "web.dash.filter_warnings"}}</span>
+      </label>
+      <label class="label cursor-pointer gap-2 h-8">
+        <input type="checkbox" name="prs" value="1" class="checkbox checkbox-sm"{{if $f.PRs}} checked{{end}}>
+        <span class="text-sm">{{t "web.dash.filter_prs"}}</span>
+      </label>
+      <noscript><button type="submit" class="btn btn-sm">{{t "web.dash.filter_submit"}}</button></noscript>
+    </div>
   </form>
   {{template "dashboard-cards" .}}
   {{else}}
