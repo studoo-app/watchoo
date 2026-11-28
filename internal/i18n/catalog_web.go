@@ -436,12 +436,16 @@ var webTexts = map[string]entry{
 		"Authors appear after the first sync of the repositories.",
 		"Les auteurs apparaissent après la première synchro des dépôts.",
 	},
-	"web.contributors.manage":        {"Manage repositories", "Gérer les dépôts"},
-	"web.contributors.caption":       {"Contributor ranking", "Classement des contributeurs"},
-	"web.contributors.per_repo":      {"Commits per repository", "Commits par dépôt"},
-	"web.contributors.last_activity": {"Last activity", "Dernière activité"},
-	"web.contributors.share":         {"Share of all commits", "Part de tous les commits"},
-	"web.contributors.last_in_repo":  {"Last commit in this repository: %s", "Dernier commit dans ce dépôt : %s"},
+	"web.contributors.manage":             {"Manage repositories", "Gérer les dépôts"},
+	"web.contributors.caption":            {"Contributor ranking", "Classement des contributeurs"},
+	"web.contributors.per_repo":           {"Commits per repository", "Commits par dépôt"},
+	"web.contributors.last_activity":      {"Last activity", "Dernière activité"},
+	"web.contributors.share":              {"Share of all commits", "Part de tous les commits"},
+	"web.contributors.search":             {"Search", "Recherche"},
+	"web.contributors.search_placeholder": {"Name or GitHub login", "Nom ou login GitHub"},
+	"web.contributors.clear_search":       {"Clear the search", "Effacer la recherche"},
+	"web.contributors.no_match":           {"No contributor matches this search.", "Aucun contributeur ne correspond à cette recherche."},
+	"web.contributors.last_in_repo":       {"Last commit in this repository: %s", "Dernier commit dans ce dépôt : %s"},
 
 	// Page d'un contributeur.
 	"web.contributor.activity_aria": {

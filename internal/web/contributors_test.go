@@ -2,6 +2,7 @@ package web
 
 import (
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -130,6 +131,83 @@ func TestContributorRowShowLogin(t *testing.T) {
 		row := contributorRow{ContributorStats: store.ContributorStats{Contributor: tc.c}}
 		if got := row.ShowLogin(); got != tc.want {
 			t.Errorf("ShowLogin(%+v) = %v, want %v", tc.c, got, tc.want)
+		}
+	}
+}
+
+func TestContributorsSearch(t *testing.T) {
+	e := newTestEnv(t)
+	e.seed()
+
+	// No search: the field is there, no status line.
+	w := e.get("/contributors")
+	assertContains(t, w, `id="contributors-q"`, `hx-target="#contributors-table"`, "Name or GitHub login")
+	assertNotContains(t, w, "Clear the search")
+
+	// Search on the GitHub login, any case: the counters and the ranks cover the whole ranking.
+	w = e.get("/contributors?q=ALICE-GH")
+	assertStatus(t, w, http.StatusOK)
+	assertContains(t, w, "1 of 3 contributors shown", "Alice Martin", `value="ALICE-GH"`,
+		`<div class="stat-value">3</div>`, `<div class="stat-value">5</div>`,
+		`hx-get="/fragments/contributors?q=ALICE-GH"`, `href="/contributors" class="link">Clear the search`)
+	table := section(t, w.Body.String(), "contributors-table")
+	for _, name := range []string{"Bob Durand</a>", "Carol</a>"} {
+		if strings.Contains(table, name) {
+			t.Errorf("%s shown despite the search", name)
+		}
+	}
+
+	// Search on the display name; nothing left.
+	w = e.get("/contributors?q=durand")
+	assertContains(t, w, "1 of 3 contributors shown", "Bob Durand</a>")
+	w = e.get("/contributors?q=zzz")
+	assertContains(t, w, "0 of 3 contributors shown", "No contributor matches this search.")
+
+	// Typed in the field: the fragment alone, and the address of the page in HX-Push-Url.
+	w = e.htmxWith("/fragments/contributors?q=carol", map[string]string{"HX-Trigger": contributorsSearchID})
+	assertStatus(t, w, http.StatusOK)
+	if got := w.Header().Get("HX-Push-Url"); got != "/contributors?q=carol" {
+		t.Errorf("HX-Push-Url = %q, want /contributors?q=carol", got)
+	}
+	assertContains(t, w, "Carol</a>", "1 of 3 contributors shown")
+	assertNotContains(t, w, "<html", "Alice Martin</a>")
+}
+
+func TestContributorsSearchFrench(t *testing.T) {
+	e := newTestEnv(t, withLang("fr"))
+	e.seed()
+	w := e.get("/contributors?q=zzz")
+	assertContains(t, w, "0 sur 3 contributeurs affichés", "Effacer la recherche",
+		"Aucun contributeur ne correspond à cette recherche.", "Nom ou login GitHub")
+}
+
+func TestFilterContributorRows(t *testing.T) {
+	rows := []contributorRow{
+		{ContributorStats: store.ContributorStats{Contributor: model.Contributor{Name: "Alice Martin", ProviderLogin: "alice-gh"}}, Rank: 1},
+		{ContributorStats: store.ContributorStats{Contributor: model.Contributor{Name: "Bob Durand"}}, Rank: 2},
+		{ContributorStats: store.ContributorStats{Contributor: model.Contributor{ProviderLogin: "carol"}}, Rank: 3},
+		// Labelled (1.8.0), with an attached account (1.9.0).
+		{ContributorStats: store.ContributorStats{Contributor: model.Contributor{Label: "Dave L.", Name: "dvd", ProviderLogin: "dave-gh"}}, Rank: 4,
+			Accounts: []store.AttachedAccount{{Contributor: model.Contributor{Name: "David Second", ProviderLogin: "dave-alt"}}}},
+	}
+	cases := []struct{ q, want string }{
+		{"", "1,2,3,4"},
+		{"MARTIN", "1"},
+		{"alice-gh", "1"},
+		{"ar", "1,3"},
+		{"dvd", "4"},      // commit name under the label
+		{"dave l", "4"},   // label
+		{"second", "4"},   // name of an attached account
+		{"DAVE-ALT", "4"}, // login of an attached account
+		{"absent", ""},
+	}
+	for _, tc := range cases {
+		var got []string
+		for _, r := range filterContributorRows(rows, tc.q) {
+			got = append(got, strconv.Itoa(r.Rank))
+		}
+		if s := strings.Join(got, ","); s != tc.want {
+			t.Errorf("filterContributorRows(%q) = %q, want %q", tc.q, s, tc.want)
 		}
 	}
 }

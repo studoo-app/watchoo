@@ -6,6 +6,8 @@
   Graphique d'activité par contributeur (Content.Chart, charts.go ; template « contributors-chart » de
   partials.html) : hors du fragment (HTMX retire ses <script>) ; static/app.js le dessine et, à la fin
   d'une synchro, relit la page pour ses données.
+  Recherche « ?q= » (nom affiché ou login) : le champ, hors du fragment pour garder le focus, recharge
+  « contributors-table » en tapant ; compteurs, parts et graphique restent ceux de tout le classement.
 */}}
 {{define "content"}}
 <div class="flex flex-wrap items-end justify-between gap-2 mb-4">
@@ -14,15 +16,26 @@
     <p class="text-sm text-base-content/70">{{t "web.contributors.intro"}}</p>
   </div>
 </div>
-{{if .Content.Rows}}<div class="mb-4">{{template "contributors-chart" (dict "Chart" .Content.Chart "ID" "contributors-chart" "RefreshURL" "/contributors" "Scope" "" "Title" (t "web.contributors.chart_title" .Content.Chart.Weeks))}}</div>{{end}}
+{{if .Content.Total}}<div class="mb-4">{{template "contributors-chart" (dict "Chart" .Content.Chart "ID" "contributors-chart" "RefreshURL" "/contributors" "Scope" "" "Title" (t "web.contributors.chart_title" .Content.Chart.Weeks))}}</div>{{end}}
+{{if .Content.Total}}
+<form method="get" action="/contributors" role="search" class="flex mb-4">
+  <label class="flex flex-col gap-1 flex-1 min-w-52">
+    <span class="text-xs text-base-content/70">{{t "web.contributors.search"}}</span>
+    <input id="contributors-q" type="search" name="q" value="{{.Content.Query}}" maxlength="200" autocomplete="off"
+           placeholder="{{t "web.contributors.search_placeholder"}}" class="input input-sm w-full"
+           hx-get="/fragments/contributors" hx-trigger="input changed delay:300ms, search"
+           hx-target="#contributors-table" hx-swap="outerHTML">
+  </label>
+</form>
+{{end}}
 {{template "contributors-table" .}}
 {{end}}
 
-{{define "scripts"}}{{if .Content.Rows}}<script src="/static/vendor/chart-4.6.1.umd.min.js" defer></script>{{end}}{{end}}
+{{define "scripts"}}{{if .Content.Total}}<script src="/static/vendor/chart-4.6.1.umd.min.js" defer></script>{{end}}{{end}}
 
 {{define "contributors-table"}}{{$c := .Content}}
-<section id="contributors-table" hx-get="/fragments/contributors" hx-trigger="sync-finished from:body" hx-swap="outerHTML">
-  {{- if not $c.Rows}}
+<section id="contributors-table" hx-get="{{$c.FragmentPath}}" hx-trigger="sync-finished from:body" hx-swap="outerHTML">
+  {{- if not $c.Total}}
   <div class="card bg-base-100 shadow-sm">
     <div class="card-body items-center text-center">
       <h2 class="card-title">{{t "web.contributors.empty_title"}}</h2>
@@ -34,7 +47,7 @@
   <div class="stats stats-vertical sm:stats-horizontal shadow-sm bg-base-100 w-full mb-4">
     <div class="stat">
       <div class="stat-title">{{t "web.nav.contributors"}}</div>
-      <div class="stat-value">{{len $c.Rows}}</div>
+      <div class="stat-value">{{$c.Total}}</div>
     </div>
     <div class="stat">
       <div class="stat-title">{{t "web.col.commits"}}</div>
@@ -45,6 +58,19 @@
       <div class="stat-value">{{$c.Repos}}</div>
     </div>
   </div>
+  {{- if $c.Query}}
+  <p class="text-sm text-base-content/70 mb-3" role="status">
+    {{t "web.dash.shown" (len $c.Rows) (tn "web.n.contributor" $c.Total)}} ·
+    <a href="/contributors" class="link">{{t "web.contributors.clear_search"}}</a>
+  </p>
+  {{- end}}
+  {{- if not $c.Rows}}
+  <div class="card bg-base-100 shadow-sm">
+    <div class="card-body items-center text-center">
+      <p class="text-base-content/70">{{t "web.contributors.no_match"}}</p>
+    </div>
+  </div>
+  {{- else}}
   <div class="overflow-x-auto rounded-box bg-base-100 shadow-sm">
     <table class="table">
       <caption class="sr-only">{{t "web.contributors.caption"}}</caption>
@@ -101,6 +127,7 @@
     </table>
   </div>
   <p class="hidden md:block text-xs text-base-content/60 mt-2">{{if $c.Diagnostic}}{{t "web.contributors.ai_score_note"}}{{else}}{{t "web.contributors.ai_score_off"}}{{end}}</p>
+  {{- end}}
   {{- end}}
 </section>
 {{end}}

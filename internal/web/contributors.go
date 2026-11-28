@@ -23,14 +23,21 @@ import (
 
 	"github.com/studoo-app/watchoo/internal/activity"
 	"github.com/studoo-app/watchoo/internal/diagnostic"
+	"github.com/studoo-app/watchoo/internal/model"
 	"github.com/studoo-app/watchoo/internal/store"
 )
 
+// contributorsSearchID est l'identifiant du champ de recherche : une requête HTMX qu'il déclenche met
+// à jour l'adresse du navigateur (HX-Push-Url).
+const contributorsSearchID = "contributors-q"
+
 // contributorsView est le Content de la page des contributeurs et de son fragment.
 type contributorsView struct {
-	Rows         []contributorRow
-	TotalCommits int // somme des commits du classement (part de chacun)
-	Repos        int // nombre de dépôts distincts où au moins un auteur est connu
+	Rows         []contributorRow // lignes affichées : celles qui passent la recherche Query
+	Total        int              // nombre de contributeurs du classement, avant la recherche
+	Query        string           // texte cherché dans le nom affiché et le login (?q=) ; vide = tous
+	TotalCommits int              // somme des commits du classement (part de chacun)
+	Repos        int              // nombre de dépôts distincts où au moins un auteur est connu
 	// Chart : graphique d'activité par contributeur (page complète seulement, pas le fragment).
 	Chart contributorChart
 	// Diagnostic : le diagnostic est activé ; chaque ligne porte alors son score IA (1.6.0).
@@ -80,7 +87,74 @@ func buildContributorRows(ranking []store.ContributorStats, breakdown []store.Co
 	return rows
 }
 
+// Matches indique si la ligne passe la recherche q : q, sans tenir compte de la casse, est contenu
+// dans le nom affiché, le nom des commits ou le login GitHub du contributeur ou de l'un de ses comptes
+// rattachés (1.9.0). Une recherche vide laisse tout passer.
+func (c contributorRow) Matches(q string) bool {
+	if q == "" {
+		return true
+	}
+	q = strings.ToLower(q)
+	if contributorMatches(c.Contributor, q) {
+		return true
+	}
+	for _, a := range c.Accounts {
+		if contributorMatches(a.Contributor, q) {
+			return true
+		}
+	}
+	return false
+}
+
+// contributorMatches indique si q (en minuscules) est contenu dans le nom affiché, le nom des commits
+// ou le login de c.
+func contributorMatches(c model.Contributor, q string) bool {
+	for _, s := range []string{c.DisplayName(), c.Name, c.ProviderLogin} {
+		if s != "" && strings.Contains(strings.ToLower(s), q) {
+			return true
+		}
+	}
+	return false
+}
+
+// filterContributorRows renvoie les lignes de rows qui passent la recherche q, dans le même ordre
+// (rangs du classement global conservés). Fonction pure.
+func filterContributorRows(rows []contributorRow, q string) []contributorRow {
+	if q == "" {
+		return rows
+	}
+	out := make([]contributorRow, 0, len(rows))
+	for _, row := range rows {
+		if row.Matches(q) {
+			out = append(out, row)
+		}
+	}
+	return out
+}
+
+// SearchPath renvoie l'adresse de « /contributors » avec la recherche (barre d'adresse, favori).
+func (v contributorsView) SearchPath() string {
+	u, err := withQuery("/contributors", "q", v.Query)
+	if err != nil {
+		return "/contributors"
+	}
+	return u
+}
+
+// FragmentPath renvoie l'adresse du fragment « contributors-table » avec la recherche (rafraîchissement
+// de fin de synchro).
+func (v contributorsView) FragmentPath() string {
+	const base = "/fragments/contributors"
+	u, err := withQuery(base, "q", v.Query)
+	if err != nil {
+		return base
+	}
+	return u
+}
+
 // contributorsData lit la base et construit le Content de la page ; withChart ajoute le graphique.
+// Les compteurs, la part de chacun, le score IA et le graphique portent sur tout le classement ; la
+// recherche ?q= ne fait que restreindre les lignes affichées.
 func (s *server) contributorsData(r *http.Request, withChart bool) (contributorsView, error) {
 	ctx := r.Context()
 	ranking, err := s.store.ContributorRanking(ctx, store.ContributorFilter{})
@@ -110,6 +184,9 @@ func (s *server) contributorsData(r *http.Request, withChart bool) (contributors
 	if err := s.contributorScores(r, &v); err != nil {
 		return contributorsView{}, err
 	}
+	v.Total = len(v.Rows)
+	v.Query = queryValue(r, "q")
+	v.Rows = filterContributorRows(v.Rows, v.Query)
 	if withChart {
 		now := s.now()
 		times, err := s.store.AuthorCommitTimes(ctx, 0, activity.WeeksStart(now, activity.ContributorWeeks, s.loc))
@@ -167,6 +244,9 @@ func (s *server) handleContributorsTable(w http.ResponseWriter, r *http.Request)
 	if err != nil {
 		s.serverError(w, r, err)
 		return
+	}
+	if isHTMX(r) && r.Header.Get("HX-Trigger") == contributorsSearchID {
+		w.Header().Set("HX-Push-Url", v.SearchPath())
 	}
 	s.renderFragment(w, r, http.StatusOK, pageContributors, "contributors-table",
 		s.page(r, s.t(r, "web.nav.contributors"), navContributors, v))

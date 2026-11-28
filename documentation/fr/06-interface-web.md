@@ -33,7 +33,7 @@ définir impose la langue partout, sauf dans un navigateur qui a choisi une lang
 | --- | --- | --- |
 | Tableau de bord | `/` (`?sort=`, `?state=`, `?q=`, `?warnings=`, `?prs=`) | `/fragments/dashboard/repos`, `/fragments/dashboard/feed` |
 | Détail d'un dépôt | `/repos/{id}` (`?page=`, `?branch=`, `?author=`) | `/repos/{id}/commits` |
-| Contributeurs | `/contributors` | `/fragments/contributors` |
+| Contributeurs | `/contributors` (`?q=`) | `/fragments/contributors` |
 | Page d'un contributeur (0.5.0) | `/contributors/{id}` (`?page=`) | `/contributors/{id}/commits` |
 | Réglages (1.8.0 : quatre pages) | `/settings/repos`, `/settings/contributors` (`?q=`), `/settings/sync`, `/settings/share` ; `/settings` redirige | `/fragments/quota` (sur `/settings/sync`) |
 | Diagnostic (7.4, diagnostic activé) | `/diagnostic` (`?repo=`), `/diagnostic/lead` (`?repo=`, `?key=`) | — |
@@ -345,6 +345,11 @@ classement sur les signatures, aucune adresse affichée. Règles :
   petit en dessous. Depuis la 1.9.0, une ligne par personne : les comptes rattachés à un principal
   ([groupes de contributeurs](04-modele-donnees.md#groupes-de-contributeurs-190)) sont comptés avec lui,
   et « +n comptes » suit son login.
+- **Recherche** (`?q=`) : un champ au-dessus du tableau ne garde que les contributeurs dont le nom affiché,
+  le nom des commits ou le login GitHub, le leur ou celui d'un compte rattaché, contient le texte (sans
+  tenir compte de la casse). Le tableau se recharge pendant la
+  saisie et l'adresse suit (favori) ; une ligne « N sur M contributeurs affichés » propose d'effacer la
+  recherche. Les compteurs, les parts, les rangs et le graphique portent toujours sur tout le classement.
 - **Score IA** (1.6.0, à la place de la colonne « Signatures d'IA ») : le [score IA du
   contributeur](12-supervision-diagnostic.md#6-niveaux-score-et-sortie) : l'icône de son palier
   (`static/score-not-ia.svg` à 0, `score-ia.svg` de 1 à 29, `score-ia-max.svg` dès 30, copiées de
