@@ -9,6 +9,16 @@ PATCH (see [Skills](documentation/en/11-skills.md#versions-and-changelogmd)).
 
 ## [Unreleased]
 
+### Added
+
+- Contributors page: a search field (`/contributors?q=`) keeps only the contributors whose name or GitHub
+  login (or that of an attached account) contains the text; the counters, shares, ranks and chart still cover the whole ranking.
+
+### Changed
+
+- Dashboard: the « With warnings » and « Open PRs » checkboxes now sit together on their own line under
+  the sort, state and search fields, which take the full width (the search field grows).
+
 ## [1.9.0] - 2026-11-14
 
 Contributor groups: the accounts of one person counted as one contributor. One migration (`00023`,

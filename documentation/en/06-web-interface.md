@@ -34,7 +34,7 @@ forces the language everywhere, except in a browser that picked a language with 
 | --- | --- | --- |
 | Dashboard | `/` (`?sort=`, `?state=`, `?q=`, `?warnings=`, `?prs=`) | `/fragments/dashboard/repos`, `/fragments/dashboard/feed` |
 | Repository detail | `/repos/{id}` (`?page=`, `?branch=`, `?author=`) | `/repos/{id}/commits` |
-| Contributors | `/contributors` | `/fragments/contributors` |
+| Contributors | `/contributors` (`?q=`) | `/fragments/contributors` |
 | Contributor page (0.5.0) | `/contributors/{id}` (`?page=`) | `/contributors/{id}/commits` |
 | Settings (1.8.0: four pages) | `/settings/repos`, `/settings/contributors` (`?q=`), `/settings/sync`, `/settings/share`; `/settings` redirects | `/fragments/quota` (on `/settings/sync`) |
 | Diagnosis (7.4, diagnosis enabled) | `/diagnostic` (`?repo=`), `/diagnostic/lead` (`?repo=`, `?key=`) | — |
@@ -344,6 +344,10 @@ signatures, no address displayed. Rules: [AI signatures](02-features.md#ai-signa
   pseudonym of the commits then in small text below. Since 1.9.0, one row per person: the accounts
   attached to a principal ([contributor groups](04-data-model.md#contributor-groups-190)) are counted
   with it, and "+n accounts" follows its login.
+- **Search** (`?q=`): a field above the table keeps only the contributors whose displayed name, commit name
+  or GitHub login, or that of one of their attached accounts, contains the text (case ignored). The table reloads while typing and the address follows
+  (bookmark); a line "N of M contributors shown" offers to clear the search. The counters, the shares,
+  the ranks and the chart still cover the whole ranking.
 - **AI score** (1.6.0, in place of the "AI signatures" column): the [AI score of the
   contributor](12-supervision-diagnostic.md#6-levels-score-and-output): the icon of its tier
   (`static/score-not-ia.svg` at 0, `score-ia.svg` from 1 to 29, `score-ia-max.svg` from 30, copied from
