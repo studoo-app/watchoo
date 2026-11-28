@@ -1,8 +1,9 @@
 {{/*
-  Conventions « /conventions » (phase 8.2, mise en page allégée en 1.7.1). Donnée : PageData, Content de
-  type conventionsView (conventions.go). Une carte par dépôt (deux par ligne sur un grand écran), un tableau
-  court par contributeur, puis la revue d'un jalon, une carte par dépôt : les critères à regarder en liste,
-  les conformes regroupés sur une ligne. Des taux n/m expliqués, jamais une note ni un classement ; aucun
+  Conventions (phase 8.2, mise en page allégée en 1.7.1, trois pages en 1.10.0). Donnée : PageData,
+  Content de type conventionsView (conventions.go). Des onglets relient les trois pages : « /conventions »,
+  une carte par dépôt (deux par ligne sur un grand écran) ; « /conventions/contributors », un tableau court
+  par contributeur ; « /conventions/milestone », la revue d'un jalon, une carte par dépôt : les critères à
+  regarder en liste, les conformes regroupés sur une ligne. Des taux n/m expliqués, jamais une note ni un classement ; aucun
   message de commit ni titre de pull request. Chaque icône est suivie de son texte ; les notes longues sont
   repliées.
 */}}
@@ -11,22 +12,20 @@
   <h1 class="text-2xl font-bold">{{t "web.nav.conventions"}}</h1>
   <p class="text-sm text-base-content/70">{{t "web.conv.page_intro"}}</p>
 </div>
+{{if $c.Enabled}}
+<nav id="conventions-tabs" aria-label="{{t "web.conv.tabs_aria"}}" class="mb-6">
+  <ul class="menu menu-horizontal menu-sm flex-nowrap overflow-x-auto gap-1 p-0 border-b border-base-300 w-full">
+    {{range $c.Tabs}}<li><a href="{{.Path}}" class="whitespace-nowrap{{if eq .ID $c.Tab}} menu-active{{end}}"{{if eq .ID $c.Tab}} aria-current="page"{{end}}>{{.Label}}</a></li>{{end}}
+  </ul>
+</nav>
+{{end}}
 {{if not $c.Enabled}}
 <div role="status" class="alert alert-info alert-soft text-sm"><span>{{t "web.conv.disabled"}}</span></div>
 {{else}}
 <p role="note" class="text-sm text-base-content/70 mb-6 max-w-3xl">{{t "web.conv.page_notice"}}</p>
 {{if $c.LocalOnly}}<p class="text-sm text-base-content/70 mb-6">{{t "web.conv.local_only"}}</p>{{end}}
 
-{{/* Sommaire collé sous la barre de navigation (1.7.1) : --header-h est écrite par static/app.js. */}}
-<nav id="conventions-outline" aria-label="{{t "web.conv.outline_aria"}}"
-     class="sticky top-[var(--header-h,4rem)] z-20 -mx-4 md:-mx-6 mb-6 px-4 md:px-6 py-2 bg-base-200/95 backdrop-blur-sm border-b border-base-300">
-  <ul class="menu menu-horizontal menu-sm flex-nowrap overflow-x-auto gap-1 p-0">
-    <li><a class="whitespace-nowrap" href="#conventions-repos">{{t "web.conv.repos_title"}}</a></li>
-    <li><a class="whitespace-nowrap" href="#conventions-contributors">{{t "web.conv.contributors_title"}}</a></li>
-    <li><a class="whitespace-nowrap" href="#conventions-milestone">{{t "web.conv.review_title"}}</a></li>
-  </ul>
-</nav>
-
+{{if eq $c.Tab "repos"}}
 <section id="conventions-repos" class="mb-10" aria-labelledby="conventions-repos-title">
   <h2 id="conventions-repos-title" class="text-xl font-semibold mb-3">{{t "web.conv.repos_title"}}</h2>
   {{if not $c.Repos}}
@@ -84,7 +83,9 @@
   {{template "conv-about" (t "web.conv.repos_note")}}
   {{end}}
 </section>
+{{end}}
 
+{{if eq $c.Tab "contributors"}}
 <section id="conventions-contributors" class="mb-10" aria-labelledby="conventions-contributors-title">
   <h2 id="conventions-contributors-title" class="text-xl font-semibold mb-3">{{t "web.conv.contributors_title"}}</h2>
   {{if not $c.Contributors}}
@@ -118,14 +119,16 @@
   {{template "conv-about" (t "web.conv.contributors_note")}}
   {{end}}
 </section>
+{{end}}
 
+{{if eq $c.Tab "milestone"}}
 <section id="conventions-milestone" aria-labelledby="conventions-milestone-title">
   <h2 id="conventions-milestone-title" class="text-xl font-semibold mb-1">{{t "web.conv.review_title"}}</h2>
   <p class="text-sm text-base-content/70 mb-3 max-w-3xl">{{t "web.conv.review_intro"}}</p>
   {{if not $c.Milestones}}
   <div class="card bg-base-100 shadow-sm"><div class="card-body"><p>{{t "web.conv.no_milestones"}}</p></div></div>
   {{else}}
-  <form method="get" action="/conventions" class="flex flex-wrap items-end gap-2 mb-4">
+  <form method="get" action="/conventions/milestone" class="flex flex-wrap items-end gap-2 mb-4">
     <label class="block">
       <span class="label text-sm mb-1">{{t "web.conv.milestone_label"}}</span>
       <select name="milestone" class="select select-sm w-56">
@@ -185,5 +188,6 @@
   {{end}}
   {{end}}
 </section>
+{{end}}
 {{end}}
 {{end}}

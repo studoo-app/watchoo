@@ -38,7 +38,7 @@ forces the language everywhere, except in a browser that picked a language with 
 | Contributor page (0.5.0) | `/contributors/{id}` (`?page=`) | `/contributors/{id}/commits` |
 | Settings (1.8.0: four pages) | `/settings/repos`, `/settings/contributors` (`?q=`), `/settings/sync`, `/settings/share`; `/settings` redirects | `/fragments/quota` (on `/settings/sync`) |
 | Diagnosis (7.4, diagnosis enabled) | `/diagnostic` (`?repo=`), `/diagnostic/lead` (`?repo=`, `?key=`) | — |
-| Conventions (1.8.0, conventions enabled) | `/conventions` (`?milestone=`) | — |
+| Conventions (1.8.0, conventions enabled; three pages since 1.10.0) | `/conventions`, `/conventions/contributors`, `/conventions/milestone` (`?milestone=`) | — |
 
 ### Routes
 
@@ -75,7 +75,9 @@ changes anything; every `POST` goes through the CSRF check.
 | `GET` | `/diagnostic/lead` | Review sheet of a lead (404 if the diagnosis is disabled or the lead unknown) |
 | `POST` | `/diagnostic/review` | Saves the review of a lead |
 | `POST` | `/diagnostic/backfill` | Starts the history backfill in the background (one at a time) |
-| `GET` | `/conventions` | Conventions overview and milestone review (1.8.0; content only if the conventions are enabled; 400 for a milestone that is not configured) |
+| `GET` | `/conventions` | Conventions by repository (1.8.0; content only if the conventions are enabled; since 1.10.0, `?milestone=` redirects with a 301 to `/conventions/milestone`) |
+| `GET` | `/conventions/contributors` | Conventions by contributor (1.10.0; content only if the conventions are enabled) |
+| `GET` | `/conventions/milestone` | Milestone review (1.10.0; `?milestone=`, first configured milestone by default; content only if the conventions are enabled; 400 for a milestone that is not configured) |
 | `POST` | `/lang` | Language of the browser (`lang`: `en` or `fr`; back to the local path `return`, without query, else `/`; 400 if unknown) |
 | `GET` | `/static/*`, `/favicon.ico`, `/apple-touch-icon.png`, `/manifest.webmanifest` | Embedded static files |
 
@@ -693,8 +695,11 @@ columns left: the trend is written below the commit rate, the branches below the
 **milestone review** is a card per repository: the criteria to look at (not conforming, then unknown, with
 their reason) as a list, the conforming criteria grouped on one line ("Conforming: ✓ BR1 ✓ SV1…", label on
 hover and for screen readers), then the interval, the due date, the history of the tag, PR3 and PR4. The
-long explanatory notes are folded under "About these figures". An **outline** ("By repository", "By
-contributor", "Milestone review") stays stuck below the navigation bar while scrolling.
+long explanatory notes are folded under "About these figures". Since 1.10.0, the three views are **three
+distinct pages** linked by tabs ("By repository" `/conventions`, "By contributor" `/conventions/contributors`,
+"Milestone review" `/conventions/milestone`), in place of the outline stuck below the navigation bar; each
+page computes only what it shows, and the "Conventions" navigation entry stays active on all three. An
+address from before (`/conventions?milestone=vX.Y.Z`) is redirected to the review of that milestone.
 
 - **By repository**: in the order of the workspace, never sorted by conformity: conforming commits (CC1),
   conforming branches (BR1) and the number to review, conforming pull request titles (open and merged

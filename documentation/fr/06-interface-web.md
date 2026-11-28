@@ -37,7 +37,7 @@ définir impose la langue partout, sauf dans un navigateur qui a choisi une lang
 | Page d'un contributeur (0.5.0) | `/contributors/{id}` (`?page=`) | `/contributors/{id}/commits` |
 | Réglages (1.8.0 : quatre pages) | `/settings/repos`, `/settings/contributors` (`?q=`), `/settings/sync`, `/settings/share` ; `/settings` redirige | `/fragments/quota` (sur `/settings/sync`) |
 | Diagnostic (7.4, diagnostic activé) | `/diagnostic` (`?repo=`), `/diagnostic/lead` (`?repo=`, `?key=`) | — |
-| Conventions (1.8.0, conventions activées) | `/conventions` (`?milestone=`) | — |
+| Conventions (1.8.0, conventions activées ; trois pages depuis 1.10.0) | `/conventions`, `/conventions/contributors`, `/conventions/milestone` (`?milestone=`) | — |
 
 ### Routes
 
@@ -74,7 +74,9 @@ ne modifie quoi que ce soit ; tout `POST` passe par le contrôle CSRF.
 | `GET` | `/diagnostic/lead` | Fiche de revue d'une piste (404 si le diagnostic est désactivé ou la piste inconnue) |
 | `POST` | `/diagnostic/review` | Enregistre la revue d'une piste |
 | `POST` | `/diagnostic/backfill` | Lance la reprise de l'historique en arrière-plan (une à la fois) |
-| `GET` | `/conventions` | Vue d'ensemble des conventions et revue de jalon (1.8.0 ; contenu seulement si les conventions sont activées ; 400 pour un jalon non configuré) |
+| `GET` | `/conventions` | Conventions par dépôt (1.8.0 ; contenu seulement si les conventions sont activées ; depuis 1.10.0, `?milestone=` redirige en 301 vers `/conventions/milestone`) |
+| `GET` | `/conventions/contributors` | Conventions par contributeur (1.10.0 ; contenu seulement si les conventions sont activées) |
+| `GET` | `/conventions/milestone` | Revue de jalon (1.10.0 ; `?milestone=`, premier jalon configuré par défaut ; contenu seulement si les conventions sont activées ; 400 pour un jalon non configuré) |
 | `POST` | `/lang` | Langue du navigateur (`lang` : `en` ou `fr` ; retour au chemin local `return`, sans query, sinon `/` ; 400 si inconnue) |
 | `GET` | `/static/*`, `/favicon.ico`, `/apple-touch-icon.png`, `/manifest.webmanifest` | Fichiers statiques embarqués |
 
@@ -704,8 +706,12 @@ les titres de PR. La **revue de jalon** est une carte par dépôt : les critère
 puis inconnus, avec leur raison) en liste, les critères conformes regroupés sur une ligne (« Conformes :
 ✓ BR1 ✓ SV1… », libellé au survol et pour les lecteurs d'écran), puis l'intervalle, l'échéance,
 l'historique du tag, PR3 et PR4. Les notes explicatives longues sont repliées sous « À propos de ces
-chiffres ». Un **sommaire** (« Par dépôt », « Par contributeur », « Revue de jalon ») reste collé sous la
-barre de navigation pendant le défilement.
+chiffres ». Depuis 1.10.0, les trois vues sont **trois pages
+distinctes** reliées par des onglets (« Par dépôt » `/conventions`, « Par contributeur »
+`/conventions/contributors`, « Revue de jalon » `/conventions/milestone`), à la place du sommaire collé
+sous la barre de navigation ; chaque page ne calcule que ce qu'elle montre, et l'entrée « Conventions » de
+la navigation reste active sur les trois. Une adresse d'avant (`/conventions?milestone=vX.Y.Z`) est
+redirigée vers la revue de ce jalon.
 
 - **Par dépôt** : dans l'ordre de l'espace, jamais triés par conformité : commits conformes (CC1), branches
   conformes (BR1) et nombre à revoir, titres de pull request conformes (ouvertes et fusionnées à part,

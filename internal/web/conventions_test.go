@@ -44,14 +44,24 @@ func TestConventionsPageDisabled(t *testing.T) {
 	w := e.get("/conventions")
 	assertStatus(t, w, http.StatusOK)
 	assertContains(t, w, "The conventions are disabled.", "conventions.enabled: true", "WATCHOO_CONVENTIONS_ENABLED=true")
-	assertNotContains(t, w, `id="conventions-repos"`, `id="conventions-milestone"`, "Alice Martin")
+	assertNotContains(t, w, `id="conventions-repos"`, `id="conventions-milestone"`, `id="conventions-tabs"`, "Alice Martin")
+	for _, path := range []string{"/conventions/contributors", "/conventions/milestone"} {
+		w = e.get(path)
+		assertStatus(t, w, http.StatusOK)
+		assertContains(t, w, "The conventions are disabled.")
+		assertNotContains(t, w, `id="conventions-contributors"`, `id="conventions-milestone"`, "Alice Martin")
+	}
 	// No navigation entry while disabled, one when enabled.
 	assertNotContains(t, e.get("/"), `href="/conventions"`)
 	on, _ := conventionsEnv(t)
 	assertContains(t, on.get("/"), `href="/conventions"`)
 	assertContains(t, on.get("/conventions"), `href="/conventions" class="whitespace-nowrap menu-active"`, `aria-current="page">Conventions`)
+	// The navigation entry stays active on the two other pages.
+	for _, path := range []string{"/conventions/contributors", "/conventions/milestone"} {
+		assertContains(t, on.get(path), `href="/conventions" class="whitespace-nowrap menu-active"`)
+	}
 	// Disabled, a milestone parameter is ignored (no data, no error).
-	assertStatus(t, e.get("/conventions?milestone=v9.9.9"), http.StatusOK)
+	assertStatus(t, e.get("/conventions/milestone?milestone=v9.9.9"), http.StatusOK)
 }
 
 func TestConventionsPage(t *testing.T) {
@@ -59,46 +69,72 @@ func TestConventionsPage(t *testing.T) {
 	w := e.get("/conventions")
 	assertStatus(t, w, http.StatusOK)
 	body := w.Body.String()
-	assertContains(t, w, `id="conventions-repos"`, `id="conventions-contributors"`, `id="conventions-milestone"`,
-		"By repository", "By contributor", "Alice Martin", `href="`+repoPath(ids.Alice)+`"`,
+	assertContains(t, w, `id="conventions-repos"`, "Alice Martin", `href="`+repoPath(ids.Alice)+`"`,
+		// Three pages linked by a menu, this one current.
+		`id="conventions-tabs"`, `href="/conventions" class="whitespace-nowrap menu-active" aria-current="page">By repository`,
+		`href="/conventions/contributors" class="whitespace-nowrap">By contributor`,
+		`href="/conventions/milestone" class="whitespace-nowrap">Milestone review`,
 		// alice: 1/4 conforming commits, 0/1 open and 0/1 merged PR titles, 0/2 tags.
 		"1/4 (25%)", "open 0/1", "merged 0/1", "0/2",
 		// Milestones: v1.0 designates v1.0.0 under a nonconforming name.
-		"v1.0.0 · nonconforming name", "v2.0.0 · absent", `aria-hidden="true"`,
-		// Contributors: Alice is linked to her page, never sorted by conformity.
-		`href="`+contributorPath(e.contributorIDs()["Alice Martin"])+`"`, "never sorted by conformity",
-		// Milestone review: first milestone selected by default; no start date: not evaluable.
-		`<option value="v1.0.0" selected>`, "Review of the milestone v1.0.0", "Not evaluable: missing start date.",
-		// No local clone: no trend.
-		"unknown (no clone or no final tag)")
+		"v1.0.0 · nonconforming name", "v2.0.0 · absent", `aria-hidden="true"`)
+	// Each page shows only its own section.
+	assertNotContains(t, w, `id="conventions-contributors"`, `id="conventions-milestone"`)
 	assertNoConventionsLeak(t, "/conventions", body)
 	if strings.Index(body, "Alice Martin") > strings.Index(body, "promo/bob") {
 		t.Error("repositories are not in the order of the workspace")
 	}
 
+	// By contributor: Alice is linked to her page, never sorted by conformity; no local clone: no trend.
+	w = e.get("/conventions/contributors")
+	assertStatus(t, w, http.StatusOK)
+	assertContains(t, w, `id="conventions-contributors"`, "<title>Conventions · By contributor · ",
+		`href="/conventions/contributors" class="whitespace-nowrap menu-active" aria-current="page">By contributor`,
+		`href="`+contributorPath(e.contributorIDs()["Alice Martin"])+`"`, "never sorted by conformity",
+		"unknown (no clone or no final tag)")
+	assertNotContains(t, w, `id="conventions-repos"`, `id="conventions-milestone"`)
+	assertNoConventionsLeak(t, "/conventions/contributors", w.Body.String())
+
+	// Milestone review: first milestone selected by default; no start date: not evaluable.
+	w = e.get("/conventions/milestone")
+	assertStatus(t, w, http.StatusOK)
+	assertContains(t, w, `id="conventions-milestone"`, `action="/conventions/milestone"`,
+		`href="/conventions/milestone" class="whitespace-nowrap menu-active" aria-current="page">Milestone review`,
+		`<option value="v1.0.0" selected>`, "Review of the milestone v1.0.0", "Not evaluable: missing start date.")
+	assertNotContains(t, w, `id="conventions-repos"`, `id="conventions-contributors"`)
+	assertNoConventionsLeak(t, "/conventions/milestone", w.Body.String())
+
+	// An address from before the three pages is redirected to the review of its milestone.
+	w = e.get("/conventions?milestone=v2.0.0")
+	assertStatus(t, w, http.StatusMovedPermanently)
+	if got := w.Header().Get("Location"); got != "/conventions/milestone?milestone=v2.0.0" {
+		t.Errorf("Location = %q, want /conventions/milestone?milestone=v2.0.0", got)
+	}
+
 	// With a start date: the criteria of the review.
 	s, _ := conventionsPullsEnv(t, func(e *testEnv) { e.cfg.Conventions.Since = "2000-01-01" })
-	w = s.get("/conventions?milestone=v1.0.0")
+	w = s.get("/conventions/milestone?milestone=v1.0.0")
 	assertContains(t, w, "CC1", "BR1", "SV1", "SV2", "criteria conforming", "not conforming", "unknown",
 		"no local clone", "✗")
 	assertNoConventionsLeak(t, "/conventions?milestone", w.Body.String())
-	assertContains(t, s.get("/conventions?milestone=v2.0.0"), `<option value="v2.0.0" selected>`, "Review of the milestone v2.0.0")
+	assertContains(t, s.get("/conventions/milestone?milestone=v2.0.0"), `<option value="v2.0.0" selected>`, "Review of the milestone v2.0.0")
 
 	// A milestone that is not configured: a bad request, not a review.
-	w = e.get("/conventions?milestone=v9.9.9")
+	w = e.get("/conventions/milestone?milestone=v9.9.9")
 	assertStatus(t, w, http.StatusBadRequest)
 	assertContains(t, w, "Milestone &#34;v9.9.9&#34; is not configured")
 
 	// No milestone configured.
 	none, _ := conventionsEnv(t, func(e *testEnv) { e.cfg.Conventions.Tags.Milestones = []string{} })
-	assertContains(t, none.get("/conventions"), "No milestone configured")
+	assertContains(t, none.get("/conventions/milestone"), "No milestone configured")
 
 	// French.
 	fr, _ := conventionsPullsEnv(t, withLang("fr"))
-	w = fr.get("/conventions")
-	assertContains(t, w, "Par dépôt", "Par contributeur", "Revue du jalon v1.0.0", "Non évaluable : date de début manquante.",
-		"ouvertes 0/1", "fusionnées 0/1", "nom non conforme", "jamais triés par conformité")
-	assertContains(t, fr.get("/conventions?milestone=v9.9.9"), "Le jalon &#34;v9.9.9&#34; n&#39;est pas configuré")
+	assertContains(t, fr.get("/conventions"), "Par dépôt", "Par contributeur", "Revue de jalon", `aria-label="Vues des conventions"`,
+		"ouvertes 0/1", "fusionnées 0/1", "nom non conforme")
+	assertContains(t, fr.get("/conventions/contributors"), "jamais triés par conformité")
+	assertContains(t, fr.get("/conventions/milestone"), "Revue du jalon v1.0.0", "Non évaluable : date de début manquante.")
+	assertContains(t, fr.get("/conventions/milestone?milestone=v9.9.9"), "Le jalon &#34;v9.9.9&#34; n&#39;est pas configuré")
 }
 
 func TestRepoConventionsPhase82(t *testing.T) {
@@ -208,24 +244,32 @@ func TestConventionsLabelsPhase82(t *testing.T) {
 // commits open.
 func TestConventionsLayout(t *testing.T) {
 	s, ids := conventionsPullsEnv(t, func(e *testEnv) { e.cfg.Conventions.Since = "2000-01-01" })
-	w := s.get("/conventions?milestone=v1.0.0")
+	w := s.get("/conventions/milestone?milestone=v1.0.0")
 	assertStatus(t, w, http.StatusOK)
 	body := w.Body.String()
 	assertContains(t, w,
-		// Cards per repository, each with a link to its details.
-		`id="conv-repo-`+strconv.FormatInt(ids.Alice, 10)+`"`, `href="`+repoPath(ids.Alice)+`#repo-conventions"`, "Details",
 		// The milestone review per repository: criteria to look at, then the conforming ones.
 		`id="conv-review-`+strconv.FormatInt(ids.Alice, 10)+`"`, `aria-label="Criteria to look at"`,
 		// Long notes folded.
-		"About these figures",
-		// Outline stuck below the sticky navigation bar.
-		`id="conventions-outline"`, `href="#conventions-repos"`, `href="#conventions-contributors"`,
-		`href="#conventions-milestone"`, "sticky top-0 z-30")
-	// No column per criterion nor per family any more: the only table left is the contributors one.
-	if n := strings.Count(body, "<table"); n != 1 {
-		t.Errorf("/conventions has %d tables; want 1 (contributors)", n)
+		"About these figures")
+	// No column per criterion any more, and no sticky menu of sections: three pages linked by a menu.
+	if n := strings.Count(body, "<table"); n != 0 {
+		t.Errorf("/conventions/milestone has %d tables; want 0", n)
 	}
-	assertNoConventionsLeak(t, "/conventions (layout)", body)
+	assertNotContains(t, w, `id="conventions-outline"`, `href="#conventions-repos"`)
+	assertNoConventionsLeak(t, "/conventions/milestone (layout)", body)
+
+	// Cards per repository, each with a link to its details, never a wide table.
+	w = s.get("/conventions")
+	assertContains(t, w, `id="conv-repo-`+strconv.FormatInt(ids.Alice, 10)+`"`,
+		`href="`+repoPath(ids.Alice)+`#repo-conventions"`, "Details", "About these figures")
+	if n := strings.Count(w.Body.String(), "<table"); n != 0 {
+		t.Errorf("/conventions has %d tables; want 0", n)
+	}
+	// By contributor: one short table.
+	if n := strings.Count(s.get("/conventions/contributors").Body.String(), "<table"); n != 1 {
+		t.Errorf("/conventions/contributors has %d tables; want 1", n)
+	}
 
 	section := conventionsSection(t, s.get(repoPath(ids.Alice)).Body.String())
 	for _, want := range []string{
@@ -246,6 +290,7 @@ func TestConventionsLayout(t *testing.T) {
 	}
 
 	fr, _ := conventionsPullsEnv(t, withLang("fr"), func(e *testEnv) { e.cfg.Conventions.Since = "2000-01-01" })
-	assertContains(t, fr.get("/conventions?milestone=v1.0.0"), "Détail", "À propos de ces chiffres",
-		`aria-label="Critères à regarder"`, `aria-label="Sections de la page"`)
+	assertContains(t, fr.get("/conventions/milestone?milestone=v1.0.0"), "À propos de ces chiffres",
+		`aria-label="Critères à regarder"`, `aria-label="Vues des conventions"`)
+	assertContains(t, fr.get("/conventions"), "Détail")
 }

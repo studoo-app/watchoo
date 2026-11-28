@@ -60,10 +60,11 @@ func TestRepoConventionsReviews(t *testing.T) {
 
 	w := e.get("/conventions")
 	assertStatus(t, w, http.StatusOK)
-	assertContains(t, w, "Merged PRs reviewed", "1/2 reviewed", "Reviews received", "1/2 reviewed · 3 received",
+	assertContains(t, w, "Merged PRs reviewed", "1/2 reviewed")
+	assertContains(t, e.get("/conventions/contributors"), "Reviews received", "1/2 reviewed · 3 received",
 		"the reviews given are not counted")
 	// Milestone review: PR4 on the card of the repository, and the result.
-	w = e.get("/conventions?milestone=v9.0.0")
+	w = e.get("/conventions/milestone?milestone=v9.0.0")
 	assertContains(t, w, "PR4", "merged pull requests reviewed",
 		"PR4: 1/2 merged pull requests reviewed (0 not read yet) (#4)")
 	assertNoMergeLeak(t, "/conventions", w.Body.String())
@@ -80,8 +81,9 @@ func TestRepoConventionsReviews(t *testing.T) {
 			t.Errorf("French conventions section without %q", want)
 		}
 	}
-	assertContains(t, fr.get("/conventions"), "PR fusionnées relues", "1/2 relues · 3 reçues")
-	assertContains(t, fr.get("/conventions?milestone=v9.0.0"),
+	assertContains(t, fr.get("/conventions"), "PR fusionnées relues")
+	assertContains(t, fr.get("/conventions/contributors"), "1/2 relues · 3 reçues")
+	assertContains(t, fr.get("/conventions/milestone?milestone=v9.0.0"),
 		"PR4 : 1/2 pull requests fusionnées relues (0 pas encore lues) (#4)")
 	assertContains(t, fr.get(contributorPath(fr.contributorIDs()["Alice Martin"])),
 		"Ses pull requests fusionnées relues par un autre compte : 1/2 ; relectures reçues sur ses pull requests : 3")
@@ -119,7 +121,7 @@ func TestConventionsReviewsOpenOnly(t *testing.T) {
 		if lang == "fr" {
 			conv, contributor = "2 reçues", "Relectures reçues sur ses pull requests : 2 (aucune pull request fusionnée lue)"
 		}
-		w := e.get("/conventions")
+		w := e.get("/conventions/contributors")
 		assertContains(t, w, conv)
 		if body := w.Body.String(); strings.Contains(body, "0/0 reviewed ·") || strings.Contains(body, "0/0 relues ·") {
 			t.Errorf("%s: /conventions shows a 0/0 rate for the contributor", lang)

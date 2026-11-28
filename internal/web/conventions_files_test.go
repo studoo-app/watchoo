@@ -138,7 +138,7 @@ func TestRepoConventionsFilesStale(t *testing.T) {
 // The milestone review adds the file criteria, with their labels, measured on the tree of the tag.
 func TestConventionsReviewFiles(t *testing.T) {
 	e, _ := conventionsPullsEnv(t, func(e *testEnv) { e.cfg.Conventions.Since = "2020-01-01" })
-	w := e.get("/conventions")
+	w := e.get("/conventions/milestone")
 	// One card per repository: each criterion with its identifier and its label (to look at, or among the
 	// conforming ones), never a column per criterion.
 	assertContains(t, w, "CL9", "CHANGELOG section of the milestone", "RD2", "installation section of the README",

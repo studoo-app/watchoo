@@ -118,7 +118,7 @@ var webConventionsTexts = map[string]entry{
 		"Issues and non-conforming commits",
 		"Écarts et commits non conformes",
 	},
-	"web.conv.outline_aria":      {"Sections of the page", "Sections de la page"},
+	"web.conv.tabs_aria":         {"Conventions views", "Vues des conventions"},
 	"web.conv.outline_repo_aria": {"Conventions of the repository", "Conventions du dépôt"},
 	"web.conv.nav.commits":       {"Commits", "Commits"},
 	"web.conv.nav.branches":      {"Branches", "Branches"},
