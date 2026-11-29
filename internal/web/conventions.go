@@ -1,22 +1,42 @@
 package web
 
-// Page « /conventions » (phase 8.2) : vue d'ensemble des conventions par dépôt et par contributeur, et
-// revue d'un jalon (sélecteur ?milestone=vX.Y.Z, un jalon de conventions.tags.milestones). Conventions
-// désactivées : la page explique comment les activer, sans aucune donnée (et la navigation n'a pas
-// d'entrée). Les indicateurs viennent de internal/conventions (Build, ReviewMilestone), calculés à la
+// Pages des conventions (phase 8.2 ; trois pages distinctes depuis 1.10.0), reliées par des onglets :
+//   - « /conventions » : vue par dépôt ;
+//   - « /conventions/contributors » : vue par contributeur ;
+//   - « /conventions/milestone » : revue d'un jalon (sélecteur ?milestone=vX.Y.Z, un jalon de
+//     conventions.tags.milestones ; le premier par défaut). L'ancienne adresse « /conventions?milestone= »
+//     y redirige.
+// Chaque page ne calcule que ce qu'elle montre. Conventions désactivées : chaque page explique comment
+// les activer, sans aucune donnée (et la navigation n'a pas d'entrée). Les indicateurs viennent de internal/conventions (Build, ReviewMilestone), calculés à la
 // lecture ; aucune note globale, aucun tri par conformité (dépôts dans l'ordre de la base, contributeurs
 // par nom), aucun message de commit ni titre de pull request. Les indicateurs de dépôt (tags, jalons,
 // branches sans PR) ne sont jamais attribués à une personne.
 
 import (
 	"net/http"
+	"net/url"
 
 	"github.com/studoo-app/watchoo/internal/conventions"
 )
 
-// conventionsView est le contenu de la page « /conventions ».
+// Onglets des pages des conventions (conventionsView.Tab).
+const (
+	convTabRepos        = "repos"
+	convTabContributors = "contributors"
+	convTabMilestone    = "milestone"
+)
+
+// convTab est un onglet des pages des conventions.
+type convTab struct {
+	ID, Label, Path string
+}
+
+// conventionsView est le contenu des pages des conventions ; seuls les champs de l'onglet Tab sont
+// remplis.
 type conventionsView struct {
 	Enabled      bool
+	Tab          string    // onglet affiché (convTab*)
+	Tabs         []convTab // les trois onglets, dans l'ordre
 	Repos        []convRepoRow
 	Contributors []convContributorRow
 	// Milestones : jalons configurés (sélecteur) ; Milestone : jalon choisi, le premier par défaut ; vide
@@ -128,31 +148,51 @@ type convReviewCell struct {
 	Reason string // raison traduite d'un état inconnu ; vide sinon
 }
 
-// handleConventions sert GET /conventions.
-func (s *server) handleConventions(w http.ResponseWriter, r *http.Request) {
-	view := conventionsView{Enabled: s.cfg.Conventions.Enabled}
-	title := s.t(r, "web.nav.conventions")
+// conventionsPage prépare la page de l'onglet id : vue de base, titre, et pour des conventions
+// activées les clones et les options de lecture. ok est faux si les conventions sont désactivées (la page
+// est alors déjà rendue) ou en cas d'erreur (déjà servie).
+func (s *server) conventionsPage(w http.ResponseWriter, r *http.Request, id string) (view conventionsView,
+	clones conventions.CloneReader, opts conventions.BuildOptions, ok bool) {
+	view = conventionsView{Enabled: s.cfg.Conventions.Enabled, Tab: id, Tabs: []convTab{
+		{ID: convTabRepos, Label: s.t(r, "web.conv.repos_title"), Path: "/conventions"},
+		{ID: convTabContributors, Label: s.t(r, "web.conv.contributors_title"), Path: "/conventions/contributors"},
+		{ID: convTabMilestone, Label: s.t(r, "web.conv.review_title"), Path: "/conventions/milestone"},
+	}}
 	if !view.Enabled {
-		s.render(w, r, http.StatusOK, pageConventions, s.page(r, title, navConventions, view))
-		return
+		s.renderConventions(w, r, view)
+		return view, nil, conventions.BuildOptions{}, false
 	}
 	clones, opts, err := s.conventionsInputs(r)
 	if err != nil {
 		s.serverError(w, r, err)
-		return
+		return view, nil, conventions.BuildOptions{}, false
 	}
 	view.LocalOnly, view.Milestones = opts.LocalOnly, opts.Milestones
-	view.Milestone = queryValue(r, "milestone")
-	if view.Milestone == "" && len(opts.Milestones) > 0 {
-		view.Milestone = opts.Milestones[0].Name
-	}
-	if view.Milestone != "" {
-		if _, ok := conventions.FindMilestone(opts.Milestones, view.Milestone); !ok {
-			s.badRequest(w, r, s.t(r, "web.conv.bad_milestone", view.Milestone))
-			return
+	return view, clones, opts, true
+}
+
+// renderConventions rend une page des conventions, titrée « Conventions · <onglet> ».
+func (s *server) renderConventions(w http.ResponseWriter, r *http.Request, view conventionsView) {
+	title := s.t(r, "web.nav.conventions")
+	for _, t := range view.Tabs {
+		if t.ID == view.Tab && t.ID != convTabRepos {
+			title += " · " + t.Label
 		}
 	}
+	s.render(w, r, http.StatusOK, pageConventions, s.page(r, title, navConventions, view))
+}
 
+// handleConventions sert GET /conventions : la vue par dépôt. Une adresse d'avant 1.10.0 avec
+// ?milestone= est redirigée vers la revue de ce jalon.
+func (s *server) handleConventions(w http.ResponseWriter, r *http.Request) {
+	if m := queryValue(r, "milestone"); m != "" {
+		http.Redirect(w, r, "/conventions/milestone?milestone="+url.QueryEscape(m), http.StatusMovedPermanently)
+		return
+	}
+	view, clones, opts, ok := s.conventionsPage(w, r, convTabRepos)
+	if !ok {
+		return
+	}
 	tr := s.tr(r)
 	rep, err := conventions.Build(r.Context(), s.store, clones, conventions.Filter{}, opts)
 	if err != nil {
@@ -188,6 +228,20 @@ func (s *server) handleConventions(w http.ResponseWriter, r *http.Request) {
 		}
 		view.Repos = append(view.Repos, row)
 	}
+	s.renderConventions(w, r, view)
+}
+
+// handleConventionsContributors sert GET /conventions/contributors : la vue par contributeur.
+func (s *server) handleConventionsContributors(w http.ResponseWriter, r *http.Request) {
+	view, clones, opts, ok := s.conventionsPage(w, r, convTabContributors)
+	if !ok {
+		return
+	}
+	rep, err := conventions.Build(r.Context(), s.store, clones, conventions.Filter{}, opts)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
 	for _, c := range rep.Contributors {
 		view.Contributors = append(view.Contributors, convContributorRow{ID: c.AuthorID,
 			Name: c.DisplayAuthor(), Evaluated: c.Evaluated, Conform: c.Conform,
@@ -195,8 +249,25 @@ func (s *server) handleConventions(w http.ResponseWriter, r *http.Request) {
 			BranchesChecked: c.Branches.Checked, BranchesConform: c.Branches.Conform,
 			OutsidePR: c.Arrivals.OutsidePR, Arrivals: c.Arrivals.Total()})
 	}
+	s.renderConventions(w, r, view)
+}
 
+// handleConventionsMilestone sert GET /conventions/milestone : la revue d'un jalon (?milestone=, le
+// premier jalon configuré par défaut ; 400 pour un jalon qui n'est pas configuré).
+func (s *server) handleConventionsMilestone(w http.ResponseWriter, r *http.Request) {
+	view, clones, opts, ok := s.conventionsPage(w, r, convTabMilestone)
+	if !ok {
+		return
+	}
+	view.Milestone = queryValue(r, "milestone")
+	if view.Milestone == "" && len(opts.Milestones) > 0 {
+		view.Milestone = opts.Milestones[0].Name
+	}
 	if view.Milestone != "" {
+		if _, found := conventions.FindMilestone(opts.Milestones, view.Milestone); !found {
+			s.badRequest(w, r, s.t(r, "web.conv.bad_milestone", view.Milestone))
+			return
+		}
 		rv, err := conventions.ReviewMilestone(r.Context(), s.store, clones, conventions.Filter{}, view.Milestone, opts, s.now())
 		if err != nil {
 			s.serverError(w, r, err)
@@ -204,7 +275,7 @@ func (s *server) handleConventions(w http.ResponseWriter, r *http.Request) {
 		}
 		view.Review = newConvReview(s, r, rv)
 	}
-	s.render(w, r, http.StatusOK, pageConventions, s.page(r, title, navConventions, view))
+	s.renderConventions(w, r, view)
 }
 
 // newConvReview traduit la revue d'un jalon.

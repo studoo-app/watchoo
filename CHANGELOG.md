@@ -18,6 +18,10 @@ PATCH (see [Skills](documentation/en/11-skills.md#versions-and-changelogmd)).
 
 - Dashboard: the « With warnings » and « Open PRs » checkboxes now sit together on their own line under
   the sort, state and search fields, which take the full width (the search field grows).
+- Conventions: the page is split into **three pages** linked by tabs, "By repository" (`/conventions`),
+  "By contributor" (`/conventions/contributors`) and "Milestone review" (`/conventions/milestone?milestone=`),
+  in place of one long page with a sticky outline; each page computes only what it shows. An old
+  `/conventions?milestone=` address is redirected to the milestone review.
 
 ## [1.9.0] - 2026-11-14
 

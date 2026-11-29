@@ -690,7 +690,8 @@ absent de l'arbre compte une fois (RD1 ou DOC1 non conforme), les critères qui 
 
 ### 7.2 Interfaces
 
-- **Web** : route `/conventions` (vue d'ensemble et revue de jalon), entrée de navigation seulement si
+- **Web** : route `/conventions` (vue d'ensemble et revue de jalon ; depuis 1.10.0, trois pages :
+  `/conventions` par dépôt, `/conventions/contributors`, `/conventions/milestone`), entrée de navigation seulement si
   `conventions.enabled`. Section « Conventions » sur la page du dépôt (badges par PR, pastille par tag, bloc
   « Outillage ») ; ligne « Commits conformes 18/25 (72 %) » sur la page du contributeur ; pastille compacte
   sur le tableau de bord, sans tri par cette valeur. Icônes toujours accompagnées d'un texte.

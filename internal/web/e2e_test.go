@@ -278,7 +278,12 @@ func TestWebEndToEndConventions(t *testing.T) {
 	}
 	w = e.get("/conventions")
 	assertStatus(t, w, http.StatusOK)
-	assertContains(t, w, `id="conventions-repos"`, "1/3 (33%)", "open 0/1", "Review of the milestone v1.0.0",
-		"Not evaluable: missing start date.")
+	assertContains(t, w, `id="conventions-repos"`, "1/3 (33%)", "open 0/1")
 	assertNotContains(t, w, append(messages, "e2e-titre-de-pr")...)
+	for _, path := range []string{"/conventions/contributors", "/conventions/milestone"} {
+		w = e.get(path)
+		assertStatus(t, w, http.StatusOK)
+		assertNotContains(t, w, append(messages, "e2e-titre-de-pr")...)
+	}
+	assertContains(t, w, "Review of the milestone v1.0.0", "Not evaluable: missing start date.")
 }

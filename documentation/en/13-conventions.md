@@ -683,7 +683,8 @@ absent from the tree counts once (RD1 or DOC1 not conform), the criteria that re
 
 ### 7.2 Interfaces
 
-- **Web**: `/conventions` route (overview and milestone review), navigation entry only if
+- **Web**: `/conventions` route (overview and milestone review; since 1.10.0, three pages: `/conventions`
+  by repository, `/conventions/contributors`, `/conventions/milestone`), navigation entry only if
   `conventions.enabled`. "Conventions" section on the repository page (badges per PR, dot per tag,
   "Tooling" block); "Compliant commits 18/25 (72%)" line on the contributor's page; compact dot on the
   dashboard, without sorting by this value. Icons always come with a text.

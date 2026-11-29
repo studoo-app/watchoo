@@ -45,7 +45,9 @@ package web
 //	GET  /diagnostic/lead               handleDiagnosticLead   diagnostic.go    diagnostic (7.4)
 //	POST /diagnostic/review             handleDiagnosticReview diagnostic.go    diagnostic (7.4)
 //	POST /diagnostic/backfill           handleDiagnosticBackfill diagnostic.go  diagnostic (7.4)
-//	GET  /conventions                   handleConventions      conventions.go   conventions (8.2)
+//	GET  /conventions                   handleConventions      conventions.go   conventions (8.2), par dépôt
+//	GET  /conventions/contributors      handleConventionsContributors conventions.go par contributeur (1.10.0)
+//	GET  /conventions/milestone         handleConventionsMilestone conventions.go revue de jalon (1.10.0)
 //	GET  /static/*                      handleStatic           assets.go        socle
 //	GET  /favicon.ico, /manifest.webmanifest, /apple-touch-icon.png             socle
 //
@@ -99,6 +101,8 @@ func (s *server) routes() http.Handler {
 	get("/diagnostic", s.handleDiagnostic)
 	get("/diagnostic/lead", s.handleDiagnosticLead)
 	get("/conventions", s.handleConventions)
+	get("/conventions/contributors", s.handleConventionsContributors)
+	get("/conventions/milestone", s.handleConventionsMilestone)
 
 	// Actions (POST seulement, protégées par le CSRF).
 	r.Post("/sync", s.handleSyncAll)

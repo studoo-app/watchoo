@@ -68,10 +68,14 @@ func TestWebEndToEndConventionsFiles(t *testing.T) {
 		t.Error("cell of the INDEX in the conventions section")
 	}
 
-	w = e.get("/conventions?milestone=v1.0.0")
+	w = e.get("/conventions")
 	assertStatus(t, w, http.StatusOK)
-	assertContains(t, w, "CHANGELOG 8/8", "CHANGELOG section of the milestone")
+	assertContains(t, w, "CHANGELOG 8/8")
 	// Overview: no path.
+	assertNotContains(t, w, "e2e-oubli.md", "Personne Secrète")
+	w = e.get("/conventions/milestone?milestone=v1.0.0")
+	assertStatus(t, w, http.StatusOK)
+	assertContains(t, w, "CHANGELOG section of the milestone")
 	assertNotContains(t, w, "e2e-oubli.md", "Personne Secrète")
 
 	for _, leak := range []string{"e2e-oubli.md", "e2e-absent.md", "CHANGELOG.md", "v1.0.0", "Personne Secrète"} {

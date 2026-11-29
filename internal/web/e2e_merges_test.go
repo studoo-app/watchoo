@@ -66,10 +66,11 @@ func TestWebEndToEndConventionsArrivals(t *testing.T) {
 	assertContains(t, w, `id="contributor-conventions-outside-pr"`,
 		"Commits of the default branch they wrote that arrived outside a pull request: 1 of 1", shortSHA(direct))
 
-	w = e.get("/conventions?milestone=v2.0.0")
+	assertContains(t, e.get("/conventions"), "1 outside PR / 2")
+	w = e.get("/conventions/milestone?milestone=v2.0.0")
 	assertStatus(t, w, http.StatusOK)
-	assertContains(t, w, "1 outside PR / 2", "no commit outside a pull request")
-	w = e.get("/conventions?milestone=v1.0.0")
+	assertContains(t, w, "no commit outside a pull request")
+	w = e.get("/conventions/milestone?milestone=v1.0.0")
 	assertContains(t, w, "PR3: 0 outside a pull request of 1 commits (0 undetermined)")
 
 	for _, leak := range []string{"ajoute le menu secret", "correction directe secrete", direct, merge} {
