@@ -89,7 +89,7 @@ func TestRepoConventionsHistory(t *testing.T) {
 	assertNoConventionsLeak(t, "/conventions (history)", w.Body.String())
 	w = s.get("/conventions/milestone?milestone=v1.0.0")
 	assertStatus(t, w, http.StatusOK)
-	assertContains(t, w, "SV3", "milestone tag without rewrite observed", "Tag: rewritten (other commit)", "/14 criteria conforming")
+	assertContains(t, w, "SV3", "milestone tag without rewrite observed", "Tag: rewritten (other commit)", "/15 criteria conforming")
 	assertNoConventionsLeak(t, "/conventions (history)", w.Body.String())
 
 	fr, ids3 := conventionsPullsEnv(t, withLang("fr"))

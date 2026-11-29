@@ -528,6 +528,14 @@ func (p *Provider) PullRequests(_ context.Context, owner, name string, _ provide
 	return nil, unsupported(i18n.T("provider.git.op.pulls", owner, name))
 }
 
+// WorkflowRuns : pas d'exécutions GitHub Actions dans un clone Git (ErrUnsupported).
+func (p *Provider) WorkflowRuns(_ context.Context, owner, name string) (provider.WorkflowRuns, error) {
+	if err := provider.ValidateRepo(owner, name); err != nil {
+		return provider.WorkflowRuns{}, err
+	}
+	return provider.WorkflowRuns{}, unsupported(i18n.T("provider.git.op.workflow_runs", owner, name))
+}
+
 // PullRequestReviews : pas de relectures de pull requests dans un clone Git (ErrUnsupported).
 func (p *Provider) PullRequestReviews(_ context.Context, owner, name string, number int) ([]provider.PullRequestReview, error) {
 	if err := provider.ValidateRepo(owner, name); err != nil {

@@ -32,6 +32,7 @@ var conventionsTexts = map[string]entry{
 	"conv.criterion.TL1":  {"commitlint configured", "commitlint configuré"},
 	"conv.criterion.TL2":  {"Versioned commit-msg hook", "Hook commit-msg versionné"},
 	"conv.criterion.TL3":  {"Pull request template", "Gabarit de pull request"},
+	"conv.criterion.TL6":  {"GitHub Actions in place", "GitHub Actions en place"},
 
 	"conv.file_code.absent":                  {"file not found", "fichier introuvable"},
 	"conv.file_code.misnamed":                {"wrong file name (case or extension)", "nom de fichier incorrect (casse ou extension)"},
@@ -84,6 +85,7 @@ var conventionsTexts = map[string]entry{
 	"conv.file_code.category_order":          {"categories outside the Keep a Changelog order", "catégories hors de l'ordre de Keep a Changelog"},
 	"conv.file_code.office_document":         {".docx or .pdf under the documentation", ".docx ou .pdf sous la documentation"},
 	"conv.file_code.husky_no_prepare":        {".husky/commit-msg without a “prepare” script", ".husky/commit-msg sans script « prepare »"},
+	"conv.file_code.no_trigger":              {"workflows without a readable trigger", "workflows sans déclencheur lisible"},
 	"conv.file_code.translation_only":        {"only a translated README", "seulement un README traduit"},
 
 	"conv.readme_section.presentation": {"presentation", "présentation"},

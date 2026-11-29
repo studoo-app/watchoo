@@ -187,7 +187,7 @@ func defaultHeadSHA(ctx context.Context, r Reader, repo model.Repository) (strin
 // exhaustif (DOC1, DOC3). Dans la revue, RD2 ne juge que la section installation ; les autres sections
 // sont données en information (MilestoneFiles).
 var milestoneFileCriteria = []string{CriterionCL9, CriterionCL8, CriterionRD1, CriterionRD2, CriterionRD3,
-	CriterionDOC1, CriterionDOC3}
+	CriterionDOC1, CriterionDOC3, CriterionTL6}
 
 // MilestoneFiles est l'état des critères de fichiers sur l'arbre du tag d'un jalon.
 type MilestoneFiles struct {

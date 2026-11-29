@@ -1,7 +1,7 @@
 package conventions
 
-// Outillage (TL1 à TL3, phase 8.3) : configuration commitlint, hook commit-msg versionné, gabarit de pull
-// request. Un hook est « configuré » dans le dépôt, jamais « actif » : .git/hooks n'est pas versionné.
+// Outillage (TL1 à TL3, phase 8.3 ; TL6, phase 8.8) : configuration commitlint, hook commit-msg versionné,
+// gabarit de pull request, workflows GitHub Actions. Un hook est « configuré » dans le dépôt, jamais « actif » : .git/hooks n'est pas versionné.
 
 import (
 	"encoding/json"
@@ -124,13 +124,13 @@ func readPackage(tree FileTree, p string) (packageJSON, bool, bool) {
 	return pkg, true, false
 }
 
-// DetectTooling mesure TL1 à TL3.
+// DetectTooling mesure TL1 à TL3 et TL6.
 func DetectTooling(tree FileTree, opts FileOptions) []FileCheck {
 	idx := newTreeIndex(tree.Paths)
 	if reason := treeUnknown(tree, idx); reason != "" {
 		return unknownAll(ToolingCriteria, reason)
 	}
-	return []FileCheck{checkTL1(tree, idx), checkTL2(tree, idx), checkTL3(tree, idx)}
+	return []FileCheck{checkTL1(tree, idx), checkTL2(tree, idx), checkTL3(tree, idx), checkTL6(tree, idx)}
 }
 
 // checkTL1 : fichier de configuration commitlint (profondeur au plus 2) ou clé commitlint /
@@ -291,6 +291,147 @@ func prSectionsIn(data []byte) []string {
 	for _, key := range AllPRSections {
 		if found[key] {
 			out = append(out, key)
+		}
+	}
+	return out
+}
+
+// --- TL6 : GitHub Actions en place (phase 8.8) ---
+
+// Déclencheurs d'un workflow reconnus par TL6, dans l'ordre des bits de CountTriggers.
+const (
+	TriggerPush             = "push"
+	TriggerPullRequest      = "pull_request" // avec pull_request_target
+	TriggerSchedule         = "schedule"
+	TriggerWorkflowDispatch = "workflow_dispatch"
+	TriggerOther            = "other"
+)
+
+// AllWorkflowTriggers liste les déclencheurs de TL6 dans l'ordre des bits de CountTriggers.
+var AllWorkflowTriggers = []string{TriggerPush, TriggerPullRequest, TriggerSchedule, TriggerWorkflowDispatch,
+	TriggerOther}
+
+// onKeyRe reconnaît la clé « on » de premier niveau d'un workflow (aussi entre guillemets) et capture la
+// valeur écrite sur la même ligne.
+var onKeyRe = regexp.MustCompile(`^(?:on|"on"|'on')\s*:(.*)$`)
+
+// triggerBit renvoie le bit d'un nom d'événement (0 si le nom est vide).
+func triggerBit(name string) int {
+	name = strings.Trim(strings.TrimSpace(name), `"'`)
+	switch name {
+	case "":
+		return 0
+	case TriggerPush:
+		return 1 << 0
+	case TriggerPullRequest, "pull_request_target":
+		return 1 << 1
+	case TriggerSchedule:
+		return 1 << 2
+	case TriggerWorkflowDispatch:
+		return 1 << 3
+	}
+	return 1 << 4
+}
+
+// stripYAMLComment retire un commentaire de fin de ligne (« # » en début ou après un blanc).
+func stripYAMLComment(line string) string {
+	if strings.HasPrefix(strings.TrimSpace(line), "#") {
+		return ""
+	}
+	if i := strings.Index(line, " #"); i >= 0 {
+		line = line[:i]
+	}
+	return strings.TrimRight(line, " \t\r")
+}
+
+// workflowTriggers renvoie le masque des déclencheurs de la clé « on » de premier niveau d'un workflow :
+// « on: push », « on: [push, pull_request] », ou des clés et éléments de liste indentés sous « on: ».
+// Lecture ligne à ligne, sans analyseur YAML ; rien du contenu n'est gardé.
+func workflowTriggers(data []byte) int {
+	lines := strings.Split(string(data), "\n")
+	for i, raw := range lines {
+		line := stripYAMLComment(raw)
+		m := onKeyRe.FindStringSubmatch(line)
+		if m == nil {
+			continue
+		}
+		mask := 0
+		if rest := strings.TrimSpace(m[1]); rest != "" {
+			for _, name := range strings.Split(strings.Trim(rest, "[]"), ",") {
+				mask |= triggerBit(name)
+			}
+			return mask
+		}
+		indent := -1
+		for _, next := range lines[i+1:] {
+			l := stripYAMLComment(next)
+			if strings.TrimSpace(l) == "" {
+				continue
+			}
+			ind := len(l) - len(strings.TrimLeft(l, " "))
+			if ind == 0 {
+				break
+			}
+			if indent < 0 {
+				indent = ind
+			}
+			if ind != indent {
+				continue
+			}
+			item := strings.TrimSpace(l)
+			if strings.HasPrefix(item, "- ") {
+				mask |= triggerBit(strings.TrimPrefix(item, "- "))
+				continue
+			}
+			if k, _, ok := strings.Cut(item, ":"); ok {
+				mask |= triggerBit(k)
+			}
+		}
+		return mask
+	}
+	return 0
+}
+
+// checkTL6 : au moins un workflow .github/workflows/*.yml (ou .yaml) avec un déclencheur. Seuls le nombre
+// de workflows, ceux qui ont un déclencheur et le masque des déclencheurs sont gardés ; ni nom de fichier ni
+// contenu.
+func checkTL6(tree FileTree, idx *treeIndex) FileCheck {
+	c := newCheck(CriterionTL6)
+	c.counts[CountWorkflows], c.counts[CountTriggered], c.counts[CountTriggers] = 0, 0, 0
+	for _, p := range idx.paths {
+		if !isWorkflow(p) {
+			continue
+		}
+		c.counts[CountWorkflows]++
+		data, reason := tree.readBlob(p)
+		if reason != "" {
+			c.counts[CountUnread]++
+			continue
+		}
+		if mask := workflowTriggers(data); mask != 0 {
+			c.counts[CountTriggered]++
+			c.counts[CountTriggers] |= mask
+		}
+	}
+	switch {
+	case c.counts[CountWorkflows] == 0:
+		c.add(FileNotFound)
+	case c.counts[CountTriggered] == 0 && c.counts[CountUnread] > 0:
+		fc := unknownCheck(CriterionTL6, UnknownBlobUnreadable)
+		fc.Counts[CountWorkflows], fc.Counts[CountUnread] = c.counts[CountWorkflows], c.counts[CountUnread]
+		return fc
+	case c.counts[CountTriggered] == 0:
+		c.add(FileNoTrigger)
+	}
+	return c.done()
+}
+
+// WorkflowTriggers renvoie les déclencheurs d'un masque CountTriggers, dans l'ordre d'AllWorkflowTriggers.
+func WorkflowTriggers(mask int) []string {
+	var out []string
+	for i, id := range AllWorkflowTriggers {
+		if mask&(1<<i) != 0 {
+			out = append(out, id)
 		}
 	}
 	return out

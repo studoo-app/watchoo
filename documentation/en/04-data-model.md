@@ -10,7 +10,7 @@ migration `00005` (0.5.0) adds `contributors.profile_url` and the migration `000
 `commits.stats_known`; the migration `00007` (1.1.0) adds `repository_languages`; the migration `00008` (1.2.0)
 adds `commits.ai_rules_version` and the `commit_ai_signatures` table; the migration `00009` (1.2.0) adds
 `commits.languages_version` and the `commit_languages` table, i.e. **thirteen tables**; the migration `00010` (1.3.0)
-adds `sync_runs.warnings`. The migration `00011` (phase 7.1) adds `commit_signals`, the migration `00012` (phase 7.2) `pull_requests.tool_ids` and `repository_signals`, the migration `00013` (phase 7.4) `diagnostic_reviews`, i.e. **sixteen tables**, the migration `00014` (phase 7.5) the form columns of `commit_signals`, and the migration `00015` (phase 7.7) its measures of the absolute signals and counter-indicators (see [Supervision and diagnosis](12-supervision-diagnostic.md)). The migration `00016` (phase 8.1) adds `commits.parent_count` and `repositories.conventions_since` (see [Project conventions](13-conventions.md) and [Migration `00016`](#migration-00016-project-conventions)), the migration `00017` (phase 8.3) the cache `repository_conventions` of the file criteria of the conventions (see [Migration `00017`](#migration-00017-cache-of-the-file-criteria)), then the migrations `00018` and `00019` (phase 8.4) the history of the tags `tag_observations` and the observed rewrites of the default branch `branch_rewrites`, i.e. **nineteen tables** (see [Migrations `00018` and `00019`](#migrations-00018-and-00019-history-of-the-tags-and-of-the-default-branch)); the migration `00020` (phase 8.5) only adds columns to `pull_requests` and `repositories` (see [Migration `00020`](#migration-00020-merges-and-pull-request-bodies)), and the migration `00021` (phase 8.6) only the review counters of `pull_requests` (see [Migration `00021`](#migration-00021-pull-request-reviews)); the migration `00022` (1.8.0) only adds `contributors.label`, the name given to a contributor by the supervisor (see [Migration `00022`](#migration-00022-labels-of-the-contributors)); the migration `00023` (1.9.0) only adds `contributors.primary_id`, `commits.person_id` and `commit_signals.person_id`, the groups of contributors (see [Contributor groups](#contributor-groups-190)). The storage is a SQLite file versioned by `goose` migrations, with **one
+adds `sync_runs.warnings`. The migration `00011` (phase 7.1) adds `commit_signals`, the migration `00012` (phase 7.2) `pull_requests.tool_ids` and `repository_signals`, the migration `00013` (phase 7.4) `diagnostic_reviews`, i.e. **sixteen tables**, the migration `00014` (phase 7.5) the form columns of `commit_signals`, and the migration `00015` (phase 7.7) its measures of the absolute signals and counter-indicators (see [Supervision and diagnosis](12-supervision-diagnostic.md)). The migration `00016` (phase 8.1) adds `commits.parent_count` and `repositories.conventions_since` (see [Project conventions](13-conventions.md) and [Migration `00016`](#migration-00016-project-conventions)), the migration `00017` (phase 8.3) the cache `repository_conventions` of the file criteria of the conventions (see [Migration `00017`](#migration-00017-cache-of-the-file-criteria)), then the migrations `00018` and `00019` (phase 8.4) the history of the tags `tag_observations` and the observed rewrites of the default branch `branch_rewrites`, i.e. **nineteen tables** (see [Migrations `00018` and `00019`](#migrations-00018-and-00019-history-of-the-tags-and-of-the-default-branch)); the migration `00020` (phase 8.5) only adds columns to `pull_requests` and `repositories` (see [Migration `00020`](#migration-00020-merges-and-pull-request-bodies)), and the migration `00021` (phase 8.6) only the review counters of `pull_requests` (see [Migration `00021`](#migration-00021-pull-request-reviews)); the migration `00022` (1.8.0) only adds `contributors.label`, the name given to a contributor by the supervisor (see [Migration `00022`](#migration-00022-labels-of-the-contributors)); the migration `00023` (1.9.0) only adds `contributors.primary_id`, `commits.person_id` and `commit_signals.person_id`, the groups of contributors (see [Contributor groups](#contributor-groups-190)). The migration `00024` (phase 8.8) adds `repository_actions`, the GitHub Actions runs read through the API, i.e. **twenty tables** (see [Migration `00024`](#migration-00024-github-actions-runs)). The storage is a SQLite file versioned by `goose` migrations, with **one
 database per workspace** (`.watchoo/watchoo.db`, see [Workspaces](10-workspaces.md)). The tables
 therefore do not know the notion of workspace: two workspaces never share data.
 
@@ -475,6 +475,25 @@ the sync on the old head serves as the signal (see 13, section 5.2). No attribut
 | new_sha | New head (complete lowercase SHA, different from `old_sha`) |
 | observed_at | End of the sync that observed the rewrite |
 
+### `repository_actions` — GitHub Actions runs (phase 8.8)
+
+Primary key: **`repo_id`**; one row per repository, replaced at each read; deleted with the repository.
+Written by the sync **only when the conventions are enabled and in API mode** (TL7, see
+[Project conventions](13-conventions.md), section 5.8): the first page of `GET /actions/runs` reduced to
+counters. Never the actor, the branch, the commit, the event, the workflow name nor the URL of a run. No
+attribution to a person.
+
+| Column | Description |
+| --- | --- |
+| repo_id | Repository |
+| status | `ok` (read) or `unavailable` (404 or 403: Actions disabled or not visible to the account; counters at zero) |
+| total | Number of runs recorded by GitHub (`total_count`) |
+| sampled | Runs read (at most 100, the most recent); `success + failure + cancelled + other = sampled` |
+| success, failure, cancelled, other | Outcome of the runs read (`failure` also counts `timed_out` and `startup_failure`; `other`: skipped, neutral, action required, still running) |
+| last_run_at | Creation of the most recent run; `NULL` without a run |
+| last_failed | 1 if the most recent finished run (skipped and neutral ones aside) failed |
+| checked_at | Date of the read |
+
 ## Index
 
 | Index | Usage |
@@ -711,6 +730,14 @@ remain. A test (`internal/store/contributor_group_test.go`) applies the migratio
 `00022`, checks `person_id = author_id`, the constraint, attaching and detaching (commits and signals),
 the refusals (self, chain, principal with accounts), a sync and an automatic merge with groups, then
 the rollback.
+
+## Migration `00024`: GitHub Actions runs
+
+Phase 8.8 creates the table `repository_actions` (see above), with `CHECK` constraints on the state, the
+counters (non-negative, `sampled` at most 100 and equal to the sum of the outcomes) and the date format.
+Nothing is backfilled: the table fills at the next sync in API mode with the conventions enabled. Rolling
+back (`Down`) drops the table. A test (`internal/store/conventions_test.go`) writes, replaces and reads a
+row, checks the refusals and the deletion with the repository.
 
 ## Renames and login changes
 

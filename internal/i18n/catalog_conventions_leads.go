@@ -15,6 +15,7 @@ var conventionsLeadsTexts = map[string]entry{
 	"conv.lead.DOC10": {"Dates declared in the INDEX", "Dates déclarées dans l'INDEX"},
 	"conv.lead.TL4":   {"CI checking the conventions", "CI qui vérifie les conventions"},
 	"conv.lead.TL5":   {"Effect of the tooling", "Effet de l'outillage"},
+	"conv.lead.TL7":   {"GitHub Actions runs", "Exécutions GitHub Actions"},
 
 	"conv.lead_status.none":           {"nothing to look at", "rien à relire"},
 	"conv.lead_status.review":         {"to look at", "à relire"},
@@ -39,6 +40,8 @@ var conventionsLeadsTexts = map[string]entry{
 	"conv.lead_code.date_unreadable": {"unreadable declared date", "date déclarée illisible"},
 	"conv.lead_code.not_found":       {"no workflow cites a known check", "aucun workflow ne cite une vérification connue"},
 	"conv.lead_code.no_gain":         {"rate not higher since the tooling", "taux pas plus haut depuis l'outillage"},
+	"conv.lead_code.no_runs":         {"workflows present but no run recorded", "workflows présents mais aucune exécution enregistrée"},
+	"conv.lead_code.last_failed":     {"the last finished run failed", "la dernière exécution terminée a échoué"},
 
 	"conv.lead_detail.CL11": {"%d/%d version heading(s) with a comparison link", "%d/%d titre(s) de version avec un lien de comparaison"},
 	"conv.lead_detail.CL12": {
@@ -72,6 +75,10 @@ var conventionsLeadsTexts = map[string]entry{
 		"avant l'outillage %d/%d conformes (%d %%), depuis %d/%d (%d %%)",
 	},
 	"conv.lead_detail.TL5_sources": {"%d dated source(s), %d undated", "%d source(s) datée(s), %d non datée(s)"},
+	"conv.lead_detail.TL7": {
+		"%d run(s) recorded; of the last %d: %d succeeded, %d failed, %d cancelled, %d other",
+		"%d exécution(s) enregistrée(s) ; sur les %d dernières : %d réussie(s), %d échouée(s), %d annulée(s), %d autre(s)",
+	},
 
 	"conv.lead_header.title":     {"title", "titre"},
 	"conv.lead_header.objective": {"purpose", "objectif"},
@@ -85,6 +92,8 @@ var conventionsLeadsTexts = map[string]entry{
 	"conv.lead_date.changelog":  {"CHANGELOG on %s", "CHANGELOG le %s"},
 	"conv.lead_date.code":       {"code on %s", "code le %s"},
 	"conv.lead_date.introduced": {"tooling introduced on %s", "outillage introduit le %s"},
+	"conv.lead_date.last_run":   {"last run on %s", "dernière exécution le %s"},
+	"conv.lead_date.checked":    {"read on %s", "lu le %s"},
 
 	"conv.lead_sep": {"; ", " ; "},
 }

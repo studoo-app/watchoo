@@ -11,6 +11,15 @@ PATCH (see [Skills](documentation/en/11-skills.md#versions-and-changelogmd)).
 
 ### Added
 
+- **GitHub Actions in the conventions** (phase 8.8): the new tooling criterion **TL6** checks that a
+  repository has at least one `.github/workflows/*.yml` workflow with a trigger (read in the local clone,
+  also in the milestone review, which now has 15 criteria), and the new lead **TL7** gives the number of
+  GitHub Actions runs read through the API, the outcome of the last 100 and the date of the last one
+  ("workflows present but no run", "last run failed"). Shown on the repository page, as a "GitHub Actions"
+  line of the `/conventions` cards and in `watchoo conventions` (text and `--json`, keys only added).
+  Counters only: never the actor, branch, commit or workflow name. One request per repository and per sync
+  in API mode, only with the conventions enabled; migration `00024` (table `repository_actions`). The file
+  criteria are "to recompute" until the next sync.
 - Contributors page: a search field (`/contributors?q=`) keeps only the contributors whose name or GitHub
   login (or that of an attached account) contains the text; the counters, shares, ranks and chart still cover the whole ranking.
 

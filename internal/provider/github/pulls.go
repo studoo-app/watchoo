@@ -323,3 +323,36 @@ pagination:
 	p.logList(ctx, "tags listés", owner, name, pages, len(tags), stop)
 	return tags, nil
 }
+
+// WorkflowRuns implémente provider.Provider : GET /repos/{owner}/{name}/actions/runs?per_page=100
+// (ActionsService.ListRepositoryWorkflowRuns), après provider.ValidateRepo, une seule page (les
+// provider.MaxWorkflowRuns plus récentes). Le cache ETag du transport s'applique (une réponse 304 ne
+// consomme pas de quota).
+//
+// Conversion : Total = total_count ; pour chaque exécution, Status = status, Conclusion = conclusion,
+// CreatedAt = created_at. L'acteur, la branche, le commit, l'événement, le nom du workflow et l'URL ne
+// sont jamais lus. Un total négatif → p.unexpected.
+func (p *Provider) WorkflowRuns(ctx context.Context, owner, name string) (provider.WorkflowRuns, error) {
+	if err := provider.ValidateRepo(owner, name); err != nil {
+		return provider.WorkflowRuns{}, err
+	}
+	op := i18n.T("provider.github.op.workflow_runs", owner, name)
+	opts := &gogithub.ListWorkflowRunsOptions{ListOptions: gogithub.ListOptions{PerPage: provider.MaxWorkflowRuns, Page: 1}}
+	list, resp, err := p.client.Actions.ListRepositoryWorkflowRuns(ctx, owner, name, opts)
+	if err != nil {
+		return provider.WorkflowRuns{}, p.convertError(ctx, op, resp, err)
+	}
+	if list == nil || list.GetTotalCount() < 0 {
+		return provider.WorkflowRuns{}, p.unexpected(op, resp)
+	}
+	out := provider.WorkflowRuns{Total: list.GetTotalCount(), Runs: make([]provider.WorkflowRun, 0, len(list.WorkflowRuns))}
+	for _, r := range list.WorkflowRuns {
+		if r == nil || len(out.Runs) >= provider.MaxWorkflowRuns {
+			continue
+		}
+		out.Runs = append(out.Runs, provider.WorkflowRun{Status: r.GetStatus(), Conclusion: r.GetConclusion(),
+			CreatedAt: utc(r.GetCreatedAt())})
+	}
+	p.logList(ctx, "exécutions GitHub Actions listées", owner, name, 1, len(out.Runs), stopLastPage)
+	return out, nil
+}

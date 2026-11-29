@@ -53,7 +53,7 @@ const (
 )
 
 // AllLeadDates liste les clés de dates des pistes, dans leur ordre d'affichage.
-var AllLeadDates = []string{DateDocs, DateIndex, DateChangelog, DateCode, DateIntroduced}
+var AllLeadDates = []string{DateDocs, DateIndex, DateChangelog, DateCode, DateIntroduced, DateLastRun, DateChecked}
 
 // Seuils des pistes de l'historique (documentation/fr/13-conventions.md, section 11.1 : à valider sur des
 // dépôts réels).

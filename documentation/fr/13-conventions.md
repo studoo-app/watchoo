@@ -63,6 +63,7 @@ Valeurs par défaut de la configuration ([section 8](#8-configuration)) ; chaque
 | Clone local, **par les objets git** | `git rev-list` (premier parent, intervalles entre tags), `git for-each-ref refs/remotes/origin/` (toutes les branches du distant), `git ls-tree -r -l -z` sur le SHA complet de la tête de la branche par défaut (liste des branches de la source de la synchro) ou du commit d'un tag (lu dans la base) ; jamais un nom de branche ou de tag, puis `git cat-file --batch` sur les identifiants d'objets (voir [section 9](#9-impact-technique)), `git merge-base --is-ancestor` | les deux (le clone existe avec ou sans `gh`) |
 | API, sans requête de plus | `merge_commit_sha` (PR fusionnées seulement), corps de PR (en mémoire) et dépôt d'origine dans `GET /pulls` ; `allow_squash_merge`, `allow_merge_commit`, `allow_rebase_merge` dans `GET /repos` | API |
 | API, requête supplémentaire | `GET /repos/{o}/{r}/pulls/{n}/reviews` (phase 8.6, conventions activées : login, identifiant, état et date de chaque relecture, en mémoire ; jamais le corps ; réduits à des compteurs à la synchro) | API |
+| API, requête supplémentaire (phase 8.8) | `GET /repos/{o}/{r}/actions/runs?per_page=100` par le cache ETag, conventions activées : `total_count` et, pour les 100 exécutions les plus récentes, `status`, `conclusion` et `created_at`, en mémoire ; jamais l'acteur, la branche, le commit, le nom du workflow ni l'URL ; réduits à des compteurs à la synchro (TL7) | API |
 
 - Le clone n'est **jamais** lu par le système de fichiers de `repos/` : la copie de travail est remise à
   zéro à chaque synchro et peut avoir été modifiée à la main.
@@ -378,6 +379,8 @@ l'affichage ; seuls les compteurs sont stockés.
 | TL3 | Gabarit de PR | Emplacements reconnus par GitHub, casse ignorée ; nombre de sections de la charte présentes. Absent : « non trouvé dans le dépôt » (un gabarit d'organisation est invisible) | dépôt | clone | les deux | H | P2 |
 | TL4 | CI vérifiant les conventions | Un workflow cite une action connue (commitlint, semantic-pull-request…) ; seul l'identifiant du motif est gardé ; piste | dépôt | clone | les deux | M | P3 |
 | TL5 | Effet de l'outillage | CC1 avant et après la plus ancienne introduction parmi TL1, TL2, TL4 ; « n/a » si un effectif est inférieur à 10 ; piste | dépôt | base + clone | les deux | M | P3 |
+| TL6 | GitHub Actions en place (phase 8.8) | Au moins un workflow `.github/workflows/*.yml` ou `*.yaml` avec un déclencheur `on:` en tête de la branche par défaut ; compteurs seulement | dépôt | clone | les deux | H | P2 |
+| TL7 | Exécutions GitHub Actions (phase 8.8) | Nombre d'exécutions donné par GitHub, et issue des 100 plus récentes ; piste | dépôt | API | API | H | P2 |
 
 **Phase 8.3 : précisions des critères de fichiers.** Les fonctions pures `CheckChangelog`, `CheckReadme`,
 `CheckIndex`, `CheckDocsTree` et `DetectTooling` lisent la liste des chemins de l'arbre et le contenu des seuls
@@ -580,6 +583,43 @@ Aucun réglage nouveau, aucune requête API, aucun `fetch`. États (`--json`) : 
 5. **Pas de compteur de pistes dans `/conventions`** : DOC9, DOC10 et TL5 y vaudraient toujours
    `detail_only`, un total serait trompeur ; les pistes ne sont que sur la page d'un dépôt et dans
    `watchoo conventions owner/repo` (titre, pistes à relire et renvoi vers la vue détaillée en vue d'ensemble).
+
+**Phase 8.8 : GitHub Actions (TL6, TL7).** Le groupe utilise-t-il l'intégration continue, et
+tourne-t-elle vraiment ? Deux mesures complémentaires, jamais attribuées à une personne.
+
+- **TL6, critère (clone)** : les fichiers `.github/workflows/*.yml` et `*.yaml` (sans sous-dossier, comme
+  TL4) de l'arbre de la tête de la branche par défaut, lus par les objets git à la synchro et mis en cache
+  dans `repository_conventions` avec les autres critères d'outillage. Un workflow compte s'il a une clé
+  `on:` de premier niveau (ou la forme entre guillemets `"on":`) ; ses déclencheurs sont reconnus par leur
+  nom, dans l'ordre des bits de `triggers_mask` : `push`, `pull_request`, `schedule`, `workflow_dispatch`,
+  autre. Conforme : au moins un workflow avec un déclencheur. Codes : `not_found` (aucun fichier de
+  workflow), `no_trigger` (fichiers sans déclencheur lisible). Compteurs : `workflows`, `triggered`,
+  `triggers_mask`, `unread`. Ni les noms de fichiers ni le contenu (noms des jobs, secrets, commandes) ne
+  sont gardés. TL6 entre dans la grille « outillage » et dans la **revue de jalon**, mesuré sur l'arbre du
+  tag du jalon (« un workflow existait au jalon »). Sans clone : inconnu (`no_clone`).
+- **TL7, piste (API)** : un `GET /repos/{o}/{r}/actions/runs?per_page=100` par dépôt et par synchro, par le
+  cache ETag en mémoire du client (un `304` ne coûte pas de quota), en lecture seule comme tous les autres
+  appels, et pas quand le quota passe sous la réserve. Gardés dans `repository_actions` : `total`
+  (`total_count`, nombre d'exécutions enregistrées par GitHub, tous workflows et toutes branches
+  confondus), sur les 100 exécutions les plus récentes le nombre `success`, `failure` (avec `timed_out`,
+  `startup_failure`), `cancelled`, `other` (ignorées, neutres, action requise, en cours), la date de
+  l'exécution la plus récente, `last_failed` et la date de la lecture. Jamais l'acteur, la branche, le
+  commit, l'événement, le nom du workflow ni l'URL de l'exécution. À regarder : `no_runs` (TL6 conforme mais
+  aucune exécution enregistrée), `last_failed` (la dernière exécution terminée, hors ignorées et neutres,
+  s'est conclue par `failure`, `timed_out` ou `startup_failure`). Inconnu : `no_api` (mode Git local, sans
+  `gh`), `actions_unavailable` (404 ou 403 : Actions désactivé ou non visible pour le compte), `not_read`
+  (jamais lu). Ni workflow ni exécution : sans objet (`no_workflow`). Compteurs `runs`, `sampled`,
+  `success`, `failure`, `cancelled`, `other` ; dates `last_run`, `checked`. TL7 est une piste : elle ne
+  compte dans aucune grille ni aucun taux, et n'entre pas dans la revue de jalon.
+- **Affichage** : ligne « GitHub Actions » du bloc outillage de la page d'un dépôt (pastille de TL6, puis
+  « 134 exécutions · dernière il y a 3 j · 92/100 réussies ») ; une ligne « GitHub Actions » sur les cartes
+  de `/conventions` (« 2 workflows · 134 exécutions » ou « aucun ») ; `watchoo conventions` en texte et en
+  `--json` (`tl6` et `tl7` dans les critères et les pistes, avec les compteurs ci-dessus). Une clé `--json`
+  est seulement ajoutée, jamais renommée.
+- **Coût** : aucune migration pour TL6 (cache `repository_conventions`, `FileRulesVersion` passe à 3, les
+  grilles sont donc « à recalculer » jusqu'à la synchro suivante) ; une migration pour TL7 (`00024`, table
+  `repository_actions`, une ligne par dépôt, voir [Modèle de données](04-modele-donnees.md)) ; une requête
+  par dépôt et par synchro en mode API, seulement si les conventions sont activées.
 
 ## 6. Ce qui n'est pas mesurable
 
@@ -1079,6 +1119,7 @@ Chaque phase est livrable seule ; les phases 8.1 à 8.4 suffisent pour une revue
 | 8.5 | API sans requête de plus : `merge_commit_sha`, `from_fork`, `body_sections`, méthodes de fusion ; PR3 complet, PR5, PR6, BR2, BR5. **Publiée en 1.7.0** ( migration `00020` ; réglages `pr.body_sections` et `pr.require_closes` ; PR3 dans la revue de jalon ; forks écartés de PR1, PR2, PR5, PR6, BR1 et BR2 ; approximations listées en [5.3](#53-pull-requests-pr) : PR3 filtré par la date du committer, `unmatched` tant que la liste des PR n'a pas été relue, PR6 « rebase » pour un squash au sujet réécrit, BR5 inconnu sans droit push, dépôt de 1 000 PR ou plus relu à chaque synchro ; comparaison de PR2 avec le seul commit non mesurée) | une relecture des listes de PR | 1.7.0 |
 | 8.6 | Relectures : PR4, « fusionnées sans relecture », relectures reçues. **Publiée en 1.7.0** ( migration `00021` ; réglages `pr.min_reviews` et `pr.reviewer_must_contribute`, appliqués à la lecture ; PR4 dans la revue de jalon ; aucun login de relecteur stocké : des compteurs seulement, `excluded_accounts` appliqué aux PR lues ensuite ; approximations listées en [5.3](#53-pull-requests-pr) et [7.1](#71-revue-de-jalon-rj) : PR fusionnée lue avant sa fusion « inconnue » jusqu'à la lecture suivante, relecteur sans compte jamais compté, `DISMISSED` daté du dépôt de la relecture et non de son retrait, relecteur contributeur reconnu par login ou par identifiant de compte, intervalle du jalon borné par les dates des commits visés par les tags) | 1 requête par PR fusionnée | 1.7.0 |
 | 8.7 | Pistes facultatives : CL11, CL12, RD5, DOC6, DOC7, DOC9, DOC10, TL4, TL5. **Publiée en 1.7.0** ( aucune migration, aucun réglage ; `FileRulesVersion` passe à 2 ; pistes hors grilles, hors revue de jalon et hors taux ; CL11, CL12, RD5, DOC6, DOC7 et TL4 en cache à la synchro, DOC9, DOC10 et TL5 à la lecture ; approximations listées en [5.8](#58-outillage-tl) : DOC9, DOC10 et TL5 seulement en vue détaillée, introduction de TL5 datée par fichier seulement, CL12 sous-estimé si la branche par défaut n'est pas suivie, grilles « à recalculer » jusqu'à la synchro suivante, aucun compteur de pistes dans `/conventions`) | 0 quota | 1.7.0 |
+| 8.8 | GitHub Actions : TL6 (workflows dans le clone, critère, revue de jalon sur l'arbre du tag) et TL7 (exécutions lues dans l'API, piste). **Faite, pas encore publiée** (décision 17 ; migration `00024`, table `repository_actions` ; `FileRulesVersion` passe à 3 ; TL6 dans la revue de jalon, qui compte désormais 15 critères) | 1 requête par dépôt et par synchro (ETag), 1 migration | — |
 
 ## 11. Décisions du mainteneur
 
@@ -1102,6 +1143,7 @@ Décisions du 8 novembre 2026.
 | 14 | Tolérances par défaut (avertissement plutôt qu'écart) | `[v1.2.0]` au CHANGELOG ; catégories et H1 en français ; pré-versions libres et `+build` ; `Media/` avec sa majuscule |
 | 15 | Archives | Interdites **dans tout le dépôt** ; `.docx` et `.pdf` sous `documentation/` signalés en information |
 | 16 | Protection de branche (BR3) | **Reportée** : pas mise en œuvre dans la phase 8 |
+| 17 | GitHub Actions (29 novembre 2026) | **Clone et API** : workflows présents dans le dépôt (TL6, critère) et nombre d'exécutions lu dans l'API (TL7, piste) ; compteurs seulement, rien n'est attribué à une personne |
 
 ### 11.1 Points restant à vérifier
 

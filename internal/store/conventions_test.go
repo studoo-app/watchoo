@@ -118,3 +118,52 @@ func TestConventionPullsTagsReleases(t *testing.T) {
 		t.Errorf("releases of the other repository: %v, %v", got, err)
 	}
 }
+
+// Phase 8.8: GitHub Actions runs of a repository, counters only, replaced at each read, deleted with the
+// repository; the database refuses an unknown state or inconsistent counters.
+func TestRepositoryActions(t *testing.T) {
+	s := newTestStore(t)
+	ctx := t.Context()
+	mustCreateRepo(t, s, 1, "promo", "alice")
+	mustCreateRepo(t, s, 2, "promo", "bob")
+	if got, err := s.RepositoryActions(ctx, 0); err != nil || len(got) != 0 {
+		t.Fatalf("empty: %v, %v", got, err)
+	}
+	t0 := time.Date(2026, 11, 20, 10, 0, 0, 0, time.UTC)
+	a := model.RepositoryActions{RepoID: 1, Status: model.ActionsRead, Total: 134, Sampled: 100, Success: 92,
+		Failure: 5, Cancelled: 1, Other: 2, LastRunAt: t0, LastFailed: true, CheckedAt: t0.Add(time.Hour)}
+	if err := s.SaveRepositoryActions(ctx, a); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SaveRepositoryActions(ctx, model.RepositoryActions{RepoID: 2, Status: model.ActionsUnavailable,
+		CheckedAt: t0}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.RepositoryActions(ctx, 0)
+	if err != nil || len(got) != 2 || got[1] != a || got[2].Status != model.ActionsUnavailable || !got[2].LastRunAt.IsZero() {
+		t.Fatalf("read back: %+v, %v", got, err)
+	}
+	// Replaced at the next read.
+	a.Total, a.Sampled, a.Success, a.Failure, a.Cancelled, a.Other, a.LastFailed = 3, 3, 3, 0, 0, 0, false
+	if err := s.SaveRepositoryActions(ctx, a); err != nil {
+		t.Fatal(err)
+	}
+	if one, err := s.RepositoryActions(ctx, 1); err != nil || len(one) != 1 || one[1] != a {
+		t.Fatalf("replaced: %+v, %v", one, err)
+	}
+	// Refused: unknown state, counters that do not add up.
+	for _, bad := range []model.RepositoryActions{
+		{RepoID: 1, Status: "maybe", CheckedAt: t0},
+		{RepoID: 1, Status: model.ActionsRead, Total: 10, Sampled: 5, Success: 1, CheckedAt: t0},
+		{RepoID: 1, Status: model.ActionsRead, Total: 2, Sampled: 5, Success: 5, CheckedAt: t0},
+	} {
+		if err := s.SaveRepositoryActions(ctx, bad); err == nil {
+			t.Errorf("accepted %+v", bad)
+		}
+	}
+	// Deleted with the repository.
+	mustExec(t, s, "DELETE FROM repositories WHERE id = 2")
+	if all, _ := s.RepositoryActions(ctx, 0); len(all) != 1 {
+		t.Errorf("after deleting the repository: %+v", all)
+	}
+}

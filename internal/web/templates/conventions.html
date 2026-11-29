@@ -73,6 +73,9 @@
           <dt class="text-base-content/70">{{t "web.conv.col_history"}}</dt>
           <dd>{{template "conv-history-summary" .History}}</dd>
 
+          <dt class="text-base-content/70">{{t "web.conv.col_actions"}}</dt>
+          <dd>{{template "conv-actions" .Actions}}</dd>
+
           <dt class="text-base-content/70">{{t "web.conv.col_language"}}</dt>
           <dd>{{template "conv-language" .Language}}</dd>
         </dl>
@@ -191,3 +194,12 @@
 {{end}}
 {{end}}
 {{end}}
+
+{{/* Ligne « GitHub Actions » d'une carte (phase 8.8) : workflows (TL6), exécutions (TL7). Donnée : convActions. */}}
+{{define "conv-actions"}}<div class="flex flex-wrap items-center gap-1">
+  {{- if .WorkflowsKnown}}<span class="whitespace-nowrap">{{if .Workflows}}{{tn "web.n.workflow" .Workflows}}{{else}}{{t "web.conv.actions_none"}}{{end}}</span>{{else}}<span class="text-base-content/60">{{t "web.conv.cell_unknown"}}</span>{{end}}
+  {{- if .RunsKnown}}<span class="text-base-content/60" aria-hidden="true">·</span><span class="whitespace-nowrap tabular-nums">{{tn "web.n.run" .Runs}}</span>
+    {{- if not .LastRun.IsZero}}<span class="text-base-content/60 whitespace-nowrap">· {{t "web.conv.actions_last"}} {{template "rel-time" .LastRun}}</span>{{end}}
+    {{- if .LastFailed}} <span class="badge badge-sm badge-error badge-soft whitespace-nowrap"><span aria-hidden="true">✗</span> {{t "web.conv.actions_last_failed"}}</span>{{end}}
+  {{- else if .RunsReason}}<span class="text-base-content/60">· {{t "web.conv.actions_runs_unknown" .RunsReason}}</span>{{end}}
+</div>{{end}}

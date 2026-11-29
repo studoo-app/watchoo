@@ -10,10 +10,12 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/studoo-app/watchoo/internal/auth/authtest"
 	"github.com/studoo-app/watchoo/internal/conventions"
 	"github.com/studoo-app/watchoo/internal/i18n"
+	"github.com/studoo-app/watchoo/internal/model"
 	"github.com/studoo-app/watchoo/internal/store"
 )
 
@@ -332,4 +334,26 @@ func TestConventionsNavMenu(t *testing.T) {
 	assertContains(t, fr.get("/"), `data-loading>Par dépôt</a>`, `data-loading>Par contributeur</a>`, `data-loading>Revue de jalon</a>`)
 	off := newTestEnv(t)
 	assertNotContains(t, off.get("/"), `id="nav-conventions"`)
+}
+
+// Phase 8.8: "GitHub Actions" line of the repository cards: workflows (TL6), runs read through the API
+// (TL7) with the date of the last one and a badge when it failed; unknown with its reason otherwise.
+func TestConventionsActions(t *testing.T) {
+	e, ids := conventionsPullsEnv(t)
+	if err := e.store.SaveRepositoryActions(t.Context(), model.RepositoryActions{RepoID: ids.Alice,
+		Status: model.ActionsRead, Total: 134, Sampled: 2, Success: 1, Failure: 1, LastRunAt: e.now.Add(-48 * time.Hour),
+		LastFailed: true, CheckedAt: e.now}); err != nil {
+		t.Fatal(err)
+	}
+	w := e.get("/conventions")
+	assertStatus(t, w, http.StatusOK)
+	assertContains(t, w, "GitHub Actions", "134 runs", "last run failed", "runs unknown (not read yet, run watchoo sync)")
+
+	fr, ids2 := conventionsPullsEnv(t, withLang("fr"))
+	if err := fr.store.SaveRepositoryActions(t.Context(), model.RepositoryActions{RepoID: ids2.Alice,
+		Status: model.ActionsUnavailable, CheckedAt: fr.now}); err != nil {
+		t.Fatal(err)
+	}
+	assertContains(t, fr.get("/conventions"),
+		"exécutions inconnues (GitHub Actions désactivé ou non visible pour le compte)")
 }

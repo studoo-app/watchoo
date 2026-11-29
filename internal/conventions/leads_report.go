@@ -55,6 +55,13 @@ func buildLeads(ctx context.Context, r Reader, clones CloneReader, repo model.Re
 	if fallback == "" {
 		fallback = UnknownStale
 	}
+	actions, err := r.RepositoryActions(ctx, repo.ID)
+	if err != nil {
+		return err
+	}
+	a, found := actions[repo.ID]
+	tl6, _ := rep.Files.Results.Find(CriterionTL6)
+	history[CriterionTL7] = CheckTL7(a, found, tl6, pullsKnown(repo, opts))
 	out := make([]LeadCheck, 0, len(LeadCriteria))
 	for _, id := range LeadCriteria {
 		if l, ok := history[id]; ok {

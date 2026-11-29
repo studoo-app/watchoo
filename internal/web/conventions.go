@@ -15,8 +15,11 @@ package web
 import (
 	"net/http"
 	"net/url"
+	"slices"
+	"time"
 
 	"github.com/studoo-app/watchoo/internal/conventions"
+	"github.com/studoo-app/watchoo/internal/i18n"
 )
 
 // Onglets des pages des conventions (conventionsView.Tab).
@@ -80,6 +83,38 @@ type convRepoRow struct {
 	MethodsStatus       *convStatus
 	// Phase 8.6 : PR4 (fusionnées relues ; PullsKnown faux sans API).
 	Reviews convReviews
+	// Phase 8.8 : GitHub Actions (TL6, workflows de la tête ; TL7, exécutions lues par l'API).
+	Actions convActions
+}
+
+// convActions est la ligne « GitHub Actions » d'une carte de dépôt.
+type convActions struct {
+	WorkflowsKnown bool   // TL6 connu
+	Workflows      int    // workflows .github/workflows/*.yml
+	RunsKnown      bool   // TL7 lu
+	RunsReason     string // raison traduite d'un TL7 inconnu ; vide sinon
+	Runs           int    // exécutions enregistrées par GitHub
+	LastRun        time.Time
+	LastFailed     bool
+}
+
+// newConvActions résume TL6 et TL7 d'un dépôt.
+func newConvActions(tr *i18n.Translator, repo conventions.RepoReport) convActions {
+	var out convActions
+	if c, ok := repo.Files.Results.Find(conventions.CriterionTL6); ok && repo.Files.Known && c.Status != conventions.CriterionUnknown {
+		out.WorkflowsKnown, out.Workflows = true, c.Counts[conventions.CountWorkflows]
+	}
+	l, ok := repo.Leads.Find(conventions.CriterionTL7)
+	switch {
+	case !ok, l.Status == conventions.LeadNotApplicable: // ni workflow ni exécution : « aucun workflow » suffit
+	case l.Status == conventions.CriterionUnknown:
+		out.RunsReason = tr.T("web.conv.reason." + l.Reason)
+	default:
+		out.RunsKnown, out.Runs = true, l.Counts[conventions.CountRuns]
+		out.LastRun = l.Dates[conventions.DateLastRun]
+		out.LastFailed = slices.Contains(l.Codes, conventions.LeadLastFailed)
+	}
+	return out
 }
 
 // convContributorRow est la ligne d'un contributeur dans la vue d'ensemble.
@@ -219,6 +254,7 @@ func (s *server) handleConventions(w http.ResponseWriter, r *http.Request) {
 				DeadlineDetail: s.deadlineDetail(tr, m.Deadline)})
 		}
 		row.History = newConvHistorySummary(repo)
+		row.Actions = newConvActions(tr, repo)
 		row.ArrivalsKnown, row.OutsidePR, row.Arrivals = repo.Arrivals.Known, repo.Arrivals.OutsidePR, repo.Arrivals.Total()
 		if !repo.Arrivals.Known {
 			row.ArrivalsReason = tr.T("web.conv.reason." + repo.Arrivals.Reason)

@@ -64,6 +64,7 @@ Default values of the configuration ([section 8](#8-configuration)); each traine
 | Local clone, **through git objects** | `git rev-list` (first parent, ranges between tags), `git for-each-ref refs/remotes/origin/` (all the remote's branches), `git ls-tree -r -l -z` on the full SHA of the head of the default branch (branch list of the sync source) or of a tag's commit (read from the database); never a branch or tag name, then `git cat-file --batch` on object ids (see [section 9](#9-technical-impact)), `git merge-base --is-ancestor` | both (the clone exists with or without `gh`) |
 | API, no extra request | `merge_commit_sha` (merged PRs only), PR body (in memory) and source repository in `GET /pulls`; `allow_squash_merge`, `allow_merge_commit`, `allow_rebase_merge` in `GET /repos` | API |
 | API, extra request | `GET /repos/{o}/{r}/pulls/{n}/reviews` (phase 8.6, conventions enabled: login, identifier, state and date of each review, in memory; never the body; reduced to counters at the sync) | API |
+| API, extra request (phase 8.8) | `GET /repos/{o}/{r}/actions/runs?per_page=100` through the ETag cache, conventions enabled: `total_count` and, for the 100 most recent runs, `status`, `conclusion` and `created_at`, in memory; never the actor, the branch, the commit, the workflow name nor the URL; reduced to counters at the sync (TL7) | API |
 
 - The clone is **never** read through the file system of `repos/`: the working copy is reset at every sync
   and may have been modified by hand.
@@ -376,6 +377,8 @@ time; only the counters are stored.
 | TL3 | PR template | Locations recognised by GitHub, case ignored; number of charter sections present. Absent: "not found in the repository" (an organisation template is invisible) | repository | clone | both | H | P2 |
 | TL4 | CI checking the conventions | A workflow cites a known action (commitlint, semantic-pull-request…); only the pattern identifier is kept; lead | repository | clone | both | M | P3 |
 | TL5 | Effect of the tooling | CC1 before and after the earliest introduction among TL1, TL2, TL4; "n/a" if a sample is smaller than 10; lead | repository | database + clone | both | M | P3 |
+| TL6 | GitHub Actions in place (phase 8.8) | At least one `.github/workflows/*.yml` or `*.yaml` workflow with an `on:` trigger at the head of the default branch; counters only | repository | clone | both | H | P2 |
+| TL7 | GitHub Actions runs (phase 8.8) | Number of runs given by GitHub, and outcome of the 100 most recent; lead | repository | API | API | H | P2 |
 
 **Phase 8.3: details of the file criteria.** The pure functions `CheckChangelog`, `CheckReadme`, `CheckIndex`,
 `CheckDocsTree` and `DetectTooling` read the list of paths of the tree and the content of the files they ask
@@ -571,6 +574,40 @@ too small) and `unknown`, with a reason.
 5. **No lead counter in `/conventions`**: DOC9, DOC10 and TL5 would always be `detail_only` there, a total
    would be misleading; leads are only on a repository's page and in `watchoo conventions owner/repo` (title,
    leads to look at and a pointer to the detailed view in the overview).
+
+**Phase 8.8: GitHub Actions (TL6, TL7).** Does the group use continuous integration, and does
+it actually run? Two complementary measures, never attributed to a person.
+
+- **TL6, criterion (clone)**: the files `.github/workflows/*.yml` and `*.yaml` (no subfolder, like TL4) of
+  the tree of the head of the default branch, read through git objects at sync time and cached in
+  `repository_conventions` with the other tooling criteria. A workflow counts if it has a top-level `on:`
+  key (or the quoted `"on":` form); its triggers are recognised by name, in the bit order of `triggers_mask`:
+  `push`, `pull_request`, `schedule`, `workflow_dispatch`, any other. Conforming: at least one workflow with a
+  trigger. Codes: `not_found` (no workflow file), `no_trigger` (files without a readable trigger). Counters:
+  `workflows`, `triggered`, `triggers_mask`, `unread`. Neither the file names nor the content (job names,
+  secrets, commands) are kept. TL6 joins the "tooling" grid and the **milestone review**, measured on the
+  tree of the milestone tag ("a workflow existed at the milestone"). Without a clone: unknown (`no_clone`).
+- **TL7, lead (API)**: one `GET /repos/{o}/{r}/actions/runs?per_page=100` per repository and per sync,
+  through the in-memory ETag cache of the client (a `304` costs no quota), read-only like every other call,
+  and skipped when the quota is under the reserve. Kept in `repository_actions`: `total` (`total_count`,
+  number of runs recorded by GitHub, all workflows and branches), over the 100 most recent runs the number
+  `success`, `failure` (also `timed_out`, `startup_failure`), `cancelled`, `other` (skipped, neutral, action
+  required, still running), the date of the most recent run, `last_failed` and the date of the read. Never
+  the actor, the branch, the commit, the event, the workflow name or the run URL. To look at: `no_runs` (TL6
+  conforming but no run recorded), `last_failed` (the most recent finished run, skipped and neutral ones
+  aside, ended in `failure`, `timed_out` or `startup_failure`). Unknown: `no_api` (local Git mode, no
+  `gh`), `actions_unavailable` (404 or 403: Actions disabled or not visible to the account), `not_read`
+  (never read yet). Neither workflow nor run: not applicable (`no_workflow`). Counters `runs`, `sampled`,
+  `success`, `failure`, `cancelled`, `other`; dates `last_run`, `checked`. TL7 is a lead: it counts in no
+  grid and no rate, and it is not in the milestone review.
+- **Display**: "GitHub Actions" line of the tooling block of a repository page (TL6 badge, then "134 runs ·
+  last 3 d ago · 92/100 succeeded"); a "GitHub Actions" line on the cards of `/conventions` ("2 workflows ·
+  134 runs" or "none"); `watchoo conventions` text and `--json` (`tl6` and `tl7` in the criteria and leads,
+  with the counters above). A `--json` key is only added, never renamed.
+- **Cost**: no migration for TL6 (cache `repository_conventions`, `FileRulesVersion` goes up to 3, so the
+  grids are "to recompute" until the next sync); one migration for TL7 (`00024`, table `repository_actions`,
+  one row per repository, see [Data model](04-data-model.md)); one request per repository and per sync in
+  API mode, only if the conventions are enabled.
 
 ## 6. What cannot be measured
 
@@ -1061,6 +1098,7 @@ Each phase can be delivered alone; phases 8.1 to 8.4 are enough for a milestone 
 | 8.5 | API with no extra request: `merge_commit_sha`, `from_fork`, `body_sections`, merge methods; full PR3, PR5, PR6, BR2, BR5. **Released in 1.7.0** ( migration `00020`; settings `pr.body_sections` and `pr.require_closes`; PR3 in the milestone review; forks set aside from PR1, PR2, PR5, PR6, BR1 and BR2; approximations listed in [5.3](#53-pull-requests-pr): PR3 filtered on the committer date, `unmatched` until the PR list has been reread, PR6 "rebase" for a squash with a rewritten subject, BR5 unknown without push access, repository of 1,000 PRs or more reread at each sync; comparison of PR2 with the only commit not measured) | one reread of the PR lists | 1.7.0 |
 | 8.6 | Reviews: PR4, "merged without review", reviews received. **Released in 1.7.0** ( migration `00021`; settings `pr.min_reviews` and `pr.reviewer_must_contribute`, applied at read time; PR4 in the milestone review; no reviewer login stored: counters only, `excluded_accounts` applied to the PRs read afterwards; approximations listed in [5.3](#53-pull-requests-pr) and [7.1](#71-milestone-review-rj): merged PR read before its merge "unknown" until the next read, reviewer without an account never counted, `DISMISSED` dated from the submission of the review and not from its dismissal, contributing reviewer recognized by login or by account identifier, milestone interval bounded by the dates of the commits targeted by the tags) | 1 request per merged PR | 1.7.0 |
 | 8.7 | Optional leads: CL11, CL12, RD5, DOC6, DOC7, DOC9, DOC10, TL4, TL5. **Released in 1.7.0** ( no migration, no setting; `FileRulesVersion` goes up to 2; leads outside the grids, the milestone review and the rates; CL11, CL12, RD5, DOC6, DOC7 and TL4 cached at sync time, DOC9, DOC10 and TL5 when read; approximations listed in [5.8](#58-tooling-tl): DOC9, DOC10 and TL5 only in the detailed view, TL5 introduction dated per file only, CL12 underestimated if the default branch is not tracked, grids "to recompute" until the next sync, no lead counter in `/conventions`) | 0 quota | 1.7.0 |
+| 8.8 | GitHub Actions: TL6 (workflows in the clone, criterion, milestone review on the tag's tree) and TL7 (runs read from the API, lead). **Done, not released yet** (decision 17; migration `00024`, table `repository_actions`; `FileRulesVersion` goes up to 3; TL6 in the milestone review, which now has 15 criteria) | 1 request per repository and per sync (ETag), 1 migration | — |
 
 ## 11. Maintainer decisions
 
@@ -1084,6 +1122,7 @@ Decisions of November 8, 2026.
 | 14 | Default tolerances (warning rather than issue) | `[v1.2.0]` in the CHANGELOG; categories and H1 in French; free-form pre-releases and `+build`; `Media/` with its capital letter |
 | 15 | Archives | Forbidden **in the whole repository**; `.docx` and `.pdf` files under `documentation/` flagged as information |
 | 16 | Branch protection (BR3) | **Postponed**: not implemented in phase 8 |
+| 17 | GitHub Actions (November 29, 2026) | **Clone and API**: workflows present in the repository (TL6, criterion) and number of runs read from the API (TL7, lead); counters only, nothing attributed to a person |
 
 ### 11.1 Points still to check
 

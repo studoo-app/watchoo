@@ -275,6 +275,10 @@ var providerTexts = map[string]entry{
 		"listing reviews of pull request #%d of %s/%s",
 		"liste des relectures de la pull request n° %d de %s/%s",
 	},
+	"provider.github.op.workflow_runs": {
+		"listing GitHub Actions runs of %s/%s",
+		"liste des exécutions GitHub Actions de %s/%s",
+	},
 	"provider.github.op.releases": {
 		"listing releases of %s/%s",
 		"liste des releases de %s/%s",
@@ -312,6 +316,10 @@ var providerTexts = map[string]entry{
 	"provider.git.op.reviews": {
 		"listing reviews of pull request #%d of %s/%s",
 		"lecture des relectures de la pull request n° %d de %s/%s",
+	},
+	"provider.git.op.workflow_runs": {
+		"listing GitHub Actions runs of %s/%s",
+		"lecture des exécutions GitHub Actions de %s/%s",
 	},
 	"provider.git.op.releases": {
 		"listing releases of %s/%s",

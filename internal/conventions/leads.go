@@ -35,7 +35,7 @@ const (
 
 // LeadCriteria liste toutes les pistes, dans leur ordre d'affichage.
 var LeadCriteria = []string{CriterionCL11, CriterionCL12, CriterionRD5, CriterionDOC6, CriterionDOC7,
-	CriterionDOC9, CriterionDOC10, CriterionTL4, CriterionTL5}
+	CriterionDOC9, CriterionDOC10, CriterionTL4, CriterionTL5, CriterionTL7}
 
 // TreeLeadCriteria liste les pistes mesurées sur l'arbre de la tête et mises en cache par la synchro.
 var TreeLeadCriteria = []string{CriterionCL11, CriterionCL12, CriterionRD5, CriterionDOC6, CriterionDOC7,
@@ -79,7 +79,7 @@ const (
 // AllLeadCodes liste les codes des pistes dans leur ordre d'affichage.
 var AllLeadCodes = []string{LeadMissingLink, LeadCopiedSubjects, LeadShaOrMerge, LeadNoInstallSection,
 	LeadNoCommandBlock, LeadNoEnvExample, LeadMissingHeaders, LeadBrokenImage, LeadExternalImage, LeadDocsBehind,
-	LeadDeclaredNewer, LeadDeclaredOlder, LeadDateUnreadable, LeadCINotFound, LeadNoGain}
+	LeadDeclaredNewer, LeadDeclaredOlder, LeadDateUnreadable, LeadCINotFound, LeadNoGain, LeadNoRuns, LeadLastFailed}
 
 // Clés des compteurs des pistes (clés --json). Un compteur dont la clé est un code compte les éléments qui
 // le portent.

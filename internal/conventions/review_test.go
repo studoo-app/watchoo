@@ -36,7 +36,7 @@ func statuses(cs []Criterion) []string {
 // fileTail returns the milestone file criteria (phase 8.3), all unknown for reason.
 func fileTail(reason string) []string {
 	out := []string{}
-	for _, id := range []string{"CL9", "CL8", "RD1", "RD2", "RD3", "DOC1", "DOC3"} {
+	for _, id := range []string{"CL9", "CL8", "RD1", "RD2", "RD3", "DOC1", "DOC3", "TL6"} {
 		out = append(out, id+":unknown:"+reason)
 	}
 	return out
@@ -61,7 +61,7 @@ func TestReviewMilestone(t *testing.T) {
 	// No file result cached yet (phase 8.3): the file criteria are "not computed".
 	want := append([]string{"CC1:nonconform:", "BR1:conform:", "PR3:unknown:no_clone", "PR4:unknown:no_tag_date", "SV1:conform:", "SV2:conform:",
 		"SV3:unknown:not_observed"}, fileTail(UnknownNotComputed)...)
-	if !p.Evaluable || p.SinceDate != "2026-09-01" || !slices.Equal(statuses(p.Criteria), want) || p.Conform != 3 || p.Unknown != 10 {
+	if !p.Evaluable || p.SinceDate != "2026-09-01" || !slices.Equal(statuses(p.Criteria), want) || p.Conform != 3 || p.Unknown != 11 {
 		t.Errorf("v1.0.0: %v %+v", statuses(p.Criteria), p)
 	}
 	if iv := p.Interval; iv == nil || iv.From != "v0.1.0" || iv.To != "v1.0.0" || iv.Evaluated != 2 || iv.Conform != 1 || iv.Missing != 1 {
@@ -86,7 +86,7 @@ func TestReviewMilestone(t *testing.T) {
 	p = rv.Repos[0]
 	want = append([]string{"CC1:conform:", "BR1:conform:", "PR3:unknown:no_clone", "PR4:unknown:no_tag_date", "SV1:unknown:tag_absent", "SV2:nonconform:",
 		"SV3:unknown:tag_absent"}, fileTail(UnknownTagAbsent)...)
-	if !slices.Equal(statuses(p.Criteria), want) || p.Conform != 2 || p.Unknown != 11 || p.Tag != nil {
+	if !slices.Equal(statuses(p.Criteria), want) || p.Conform != 2 || p.Unknown != 12 || p.Tag != nil {
 		t.Errorf("v2.0.0: %v", statuses(p.Criteria))
 	}
 	if iv := p.Interval; iv == nil || iv.From != "v1.0.0" || iv.To != "" || iv.Due != "2026-09-20" || iv.Evaluated != 1 {
@@ -107,7 +107,7 @@ func TestReviewMilestone(t *testing.T) {
 	rv, _ = ReviewMilestone(t.Context(), r, cl, Filter{}, "v2.0.0", opts, time.Date(2026, 9, 8, 23, 0, 0, 0, time.UTC))
 	want = append([]string{"CC1:unknown:not_due", "BR1:conform:", "PR3:unknown:not_due", "PR4:unknown:not_due", "SV1:unknown:not_due", "SV2:unknown:not_due",
 		"SV3:unknown:not_due"}, fileTail(UnknownNotDue)...)
-	if p := rv.Repos[0]; !slices.Equal(statuses(p.Criteria), want) || p.Unknown != 13 || p.Interval != nil || p.Arrivals != nil || p.Reviews != nil {
+	if p := rv.Repos[0]; !slices.Equal(statuses(p.Criteria), want) || p.Unknown != 14 || p.Interval != nil || p.Arrivals != nil || p.Reviews != nil {
 		t.Errorf("v2.0.0 before the due date: %v", statuses(p.Criteria))
 	}
 

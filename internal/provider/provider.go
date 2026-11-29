@@ -41,6 +41,8 @@ const (
 	MaxTags = 1000
 	// MaxPullRequestReviews est le nombre maximum de relectures renvoyées par PullRequestReviews.
 	MaxPullRequestReviews = 1000
+	// MaxWorkflowRuns est le nombre d'exécutions GitHub Actions lues par WorkflowRuns (une seule page).
+	MaxWorkflowRuns = 100
 )
 
 // États d'une pull request (PullRequest.State), comme sur la forge. Une PR mergée est fermée
@@ -156,6 +158,13 @@ type Provider interface {
 	// enveloppant ErrUnsupported.
 	PullRequestReviews(ctx context.Context, owner, name string, number int) ([]PullRequestReview, error)
 
+	// WorkflowRuns renvoie le nombre d'exécutions GitHub Actions du dépôt et les MaxWorkflowRuns plus
+	// récentes (une seule page, la plus récente d'abord) : état, conclusion et date de création, jamais
+	// l'acteur, la branche, le commit, l'événement, le nom du workflow ni l'URL (phase 8.8, TL7 des
+	// conventions). Actions désactivé ou non visible pour le compte : ErrNotFound ou ErrForbidden. Une source
+	// sans GitHub Actions renvoie une erreur enveloppant ErrUnsupported.
+	WorkflowRuns(ctx context.Context, owner, name string) (WorkflowRuns, error)
+
 	// Releases renvoie les releases du dépôt, de la plus récente à la plus ancienne (ordre de la
 	// forge), toutes les pages comprises (au plus MaxReleases). Sur GitHub, les brouillons ne sont
 	// renvoyés qu'à un compte qui a le droit d'écriture sur le dépôt. Un dépôt vide renvoie une liste
@@ -259,6 +268,19 @@ type PullRequestReview struct {
 	Reviewer    Account   // relecteur ; valeur zéro si le compte a été supprimé
 	State       string    // l'un des états Review* (un autre état est transmis tel quel)
 	SubmittedAt time.Time // dépôt, UTC ; zéro pour une relecture en attente (PENDING)
+}
+
+// WorkflowRuns est un échantillon des exécutions GitHub Actions d'un dépôt (phase 8.8).
+type WorkflowRuns struct {
+	Total int           // nombre d'exécutions enregistrées par la forge (total_count), tous workflows confondus
+	Runs  []WorkflowRun // au plus MaxWorkflowRuns, la plus récente d'abord
+}
+
+// WorkflowRun est une exécution GitHub Actions, réduite à ce que TL7 compte.
+type WorkflowRun struct {
+	Status     string    // queued, in_progress, completed…
+	Conclusion string    // success, failure, cancelled, skipped… ; vide tant qu'elle n'est pas terminée
+	CreatedAt  time.Time // création, UTC
 }
 
 // Release est une release d'un dépôt.

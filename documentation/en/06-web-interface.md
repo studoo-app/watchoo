@@ -275,7 +275,7 @@ signatures, no address displayed. Rules: [AI signatures](02-features.md#ai-signa
   Since 1.9.0 (phase 8.3), the section ends with the **files** (`repo-conventions-files`): the revision
   measured by the sync on the default branch (short SHA, date of the computation), then one grid per
   family, **CHANGELOG** (CL1 to CL8), **README** (RD1 to RD4), **documentation** (DOC1 to DOC5, DOC8) and
-  **tooling** (TL1 to TL3), each "k/n criteria conform, u unknown" with, per criterion, a badge and its
+  **tooling** (TL1 to TL3, TL6 since phase 8.8), each "k/n criteria conform, u unknown" with, per criterion, a badge and its
   text, the reason of an unknown criterion and the codes with their label (blocking or warning, number of
   elements; sections found for RD2, words for RD4). Read from the cache of the sync: "unknown: not
   computed yet, run watchoo sync", "to recompute" when the settings, the rules or the revision changed,
@@ -319,7 +319,7 @@ signatures, no address displayed. Rules: [AI signatures](02-features.md#ai-signa
   Since 1.13.0 (phase 8.7), the section ends with a **folded block of leads** (`repo-conventions-leads`,
   title "Leads: k to look at"), with a note that recalls that they invite to reread and do not judge: they
   count in no grid, no rate and no milestone review. Each lead (CL11, CL12, RD5, DOC6, DOC7, DOC9, DOC10,
-  TL4, TL5, see [Project conventions](13-conventions.md#55-changelog-cl)) has a neutral badge ("nothing to
+  TL4, TL5, TL7 since phase 8.8, see [Project conventions](13-conventions.md#55-changelog-cl)) has a neutral badge ("nothing to
   look at", "not applicable", "unknown" with its reason) or an information badge ("to look at"), never a
   conform or not conform badge, then its codes with the number of items, its counters and, for DOC9 and
   TL5, its dates. DOC9, DOC10 and TL5 and the list of **broken images** (DOC7, `source → target`) are
@@ -720,7 +720,10 @@ the veil through the CSSOM (allowed by the CSP).
   the under-versioned bumps, the pre-release and precedence warnings and the `feat`/`fix` commits since the
   CHANGELOG (phase 8.4); since 1.11.0, an **Outside PR, merge methods** column: commits outside a pull
   request out of those of the first parent of the default branch (PR3) and the badge of the allowed merge
-  methods (BR5); since 1.12.0, a **Merged PRs reviewed** column: "r/k reviewed · u not read yet" (PR4).
+  methods (BR5); since 1.12.0, a **Merged PRs reviewed** column: "r/k reviewed · u not read yet" (PR4);
+  since phase 8.8, a **GitHub Actions** line: the number of workflows (TL6, "no workflow" if none), then the
+  number of runs recorded by GitHub and the date of the last one (TL7), with a "last run failed" badge, or
+  "runs unknown" with the reason (local Git mode, Actions disabled, not read yet).
 - **By contributor**: by name, never sorted by conformity: conforming commits (CC3), the trend (before /
   since the last final tag), conforming pull request titles and branches (head branches of their pull
   requests only), and since 1.11.0 the commits they wrote that arrived outside a pull request (PR3); since

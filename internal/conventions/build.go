@@ -61,6 +61,9 @@ type Reader interface {
 	// ConventionTagDates renvoie la date du commit visé de chaque tag du dépôt dont le commit est en base
 	// (phase 8.4, borne basse de « posé entre X et Y »).
 	ConventionTagDates(ctx context.Context, repoID int64) (map[string]time.Time, error)
+	// RepositoryActions renvoie les exécutions GitHub Actions lues par la synchro (phase 8.8, TL7), par dépôt
+	// (repoID 0 = tous) ; un dépôt jamais lu n'a pas d'entrée.
+	RepositoryActions(ctx context.Context, repoID int64) (map[int64]model.RepositoryActions, error)
 }
 
 // CloneReader lit les clones Git locaux existants, sans les mettre à jour ; le provider des clones

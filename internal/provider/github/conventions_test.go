@@ -6,6 +6,7 @@ package github
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -207,5 +208,66 @@ func TestPullRequestReviews(t *testing.T) {
 	e.srv.Inject(path, githubtest.Response{Body: `[{"id":0,"state":"APPROVED"}]`, Times: 1})
 	if _, err := p.PullRequestReviews(t.Context(), scOwner, name, 7); !errors.Is(err, provider.ErrUnexpected) {
 		t.Errorf("review without identifier: %v, want ErrUnexpected", err)
+	}
+}
+
+// Phase 8.8: GET /actions/runs (total, status, conclusion, date; never the actor, branch, commit message,
+// workflow name or URL), one page of 100, ETag cache, Actions disabled.
+func TestWorkflowRuns(t *testing.T) {
+	e := newScEnv(t)
+	const id, name = 2108, "projet-ci"
+	t0 := e.t0
+	path := e.repo(id, name) + "/actions/runs"
+	runs := []githubtest.WorkflowRun{
+		{ID: 1, Status: "completed", Conclusion: "failure", CreatedAt: t0.Add(3 * time.Hour), Actor: "alice",
+			Branch: "feat/secret-branch", Message: "fix: secret commit message"},
+		{ID: 2, Status: "in_progress", CreatedAt: t0.Add(2 * time.Hour)},
+	}
+	for i := int64(3); i <= 120; i++ {
+		runs = append(runs, githubtest.WorkflowRun{ID: i, Status: "completed", Conclusion: "success", CreatedAt: t0})
+	}
+	e.srv.SetWorkflowRuns(id, 250, runs...)
+	p := e.provider(testToken)
+	got, err := p.WorkflowRuns(t.Context(), scOwner, name)
+	if err != nil {
+		t.Fatalf("WorkflowRuns: %v", err)
+	}
+	if got.Total != 250 || len(got.Runs) != provider.MaxWorkflowRuns {
+		t.Fatalf("total %d, %d runs; want 250, %d", got.Total, len(got.Runs), provider.MaxWorkflowRuns)
+	}
+	if r := got.Runs[0]; r.Status != "completed" || r.Conclusion != "failure" || !r.CreatedAt.Equal(t0.Add(3*time.Hour)) ||
+		r.CreatedAt.Location() != time.UTC {
+		t.Errorf("run 1 = %+v", r)
+	}
+	if r := got.Runs[1]; r.Status != "in_progress" || r.Conclusion != "" {
+		t.Errorf("run 2 = %+v", r)
+	}
+	if s := fmt.Sprintf("%+v", got); strings.Contains(s, "secret") || strings.Contains(s, "alice") {
+		t.Errorf("personal data kept: %s", s)
+	}
+	if n := e.srv.Count(path); n != 1 {
+		t.Errorf("%d requests on %s, want 1 (one page)", n, path)
+	}
+	// Second read: answered by the ETag cache.
+	before := len(e.srv.Requests())
+	if again, err := p.WorkflowRuns(t.Context(), scOwner, name); err != nil || again.Total != 250 {
+		t.Fatalf("second WorkflowRuns: %+v, %v", again, err)
+	}
+	var second []githubtest.Request
+	for _, r := range e.srv.Requests()[before:] {
+		if r.Path == path {
+			second = append(second, r)
+		}
+	}
+	scAll304(t, second, 1)
+
+	// Actions disabled: not found.
+	e.srv.DisableActions(id)
+	if _, err := p.WorkflowRuns(t.Context(), scOwner, name); !errors.Is(err, provider.ErrNotFound) {
+		t.Errorf("Actions disabled: %v, want ErrNotFound", err)
+	}
+	// Invalid repository: rejected before any request.
+	if _, err := p.WorkflowRuns(t.Context(), "", name); err == nil {
+		t.Error("empty owner accepted")
 	}
 }

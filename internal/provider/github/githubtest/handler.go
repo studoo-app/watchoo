@@ -375,6 +375,8 @@ func (s *Server) repoRoute(repo *repoState, rest, escRest []string, r *http.Requ
 		return s.pullsReply(repo, q, linkBase, now)
 	case len(rest) == 3 && rest[0] == "pulls" && rest[2] == "reviews":
 		return s.reviewsReply(repo, rest[1], q, linkBase, now)
+	case len(rest) == 2 && rest[0] == "actions" && rest[1] == "runs":
+		return s.workflowRunsReply(repo, q, now)
 	case len(rest) == 1 && rest[0] == "releases":
 		return s.releasesReply(repo, q, linkBase, now)
 	case len(rest) == 1 && rest[0] == "tags":

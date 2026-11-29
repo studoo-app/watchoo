@@ -404,7 +404,7 @@ func TestBuildLeads(t *testing.T) {
 	r.files = nil
 	rep, _ = Build(t.Context(), r, nil, Filter{RepoID: 1}, opts)
 	for id, s := range leadStatuses(rep.Repos[0].Leads) {
-		if s != "unknown:no_clone" {
+		if id != CriterionTL7 && s != "unknown:no_clone" { // TL7 comes from the API, not the clone
 			t.Errorf("%s without a clone nor cache: %s", id, s)
 		}
 	}

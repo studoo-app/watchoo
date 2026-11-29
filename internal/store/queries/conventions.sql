@@ -80,3 +80,28 @@ SELECT id, repo_id, branch, old_sha, new_sha, observed_at
 FROM branch_rewrites
 WHERE (sqlc.narg(repo_id) IS NULL OR repo_id = sqlc.narg(repo_id))
 ORDER BY repo_id, observed_at, id;
+
+-- name: UpsertRepositoryActions :exec
+-- Enregistre les executions GitHub Actions lues pour un depot (remplace la ligne precedente).
+INSERT INTO repository_actions (repo_id, status, total, sampled, success, failure, cancelled, other,
+                                last_run_at, last_failed, checked_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (repo_id) DO UPDATE SET
+    status = excluded.status,
+    total = excluded.total,
+    sampled = excluded.sampled,
+    success = excluded.success,
+    failure = excluded.failure,
+    cancelled = excluded.cancelled,
+    other = excluded.other,
+    last_run_at = excluded.last_run_at,
+    last_failed = excluded.last_failed,
+    checked_at = excluded.checked_at;
+
+-- name: ListRepositoryActions :many
+-- Executions GitHub Actions lues (repo_id NULL = tous les depots), par depot.
+SELECT repo_id, status, total, sampled, success, failure, cancelled, other, last_run_at, last_failed,
+       checked_at
+FROM repository_actions
+WHERE (sqlc.narg(repo_id) IS NULL OR repo_id = sqlc.narg(repo_id))
+ORDER BY repo_id;
