@@ -27,6 +27,8 @@ PATCH (see [Skills](documentation/en/11-skills.md#versions-and-changelogmd)).
 - Navigation bar: hovering « Conventions » opens a sub-menu with the three conventions pages (By
   repository, By contributor, Milestone review); on a narrow screen the links wrap onto a second line
   instead of scrolling sideways.
+- Build: the standalone Tailwind CSS CLI moves from 4.3.3 to 4.3.5 (CI, release workflow, `internal/web/tailwind/VERSIONS`);
+  `app.css` is regenerated with it.
 
 ## [1.9.0] - 2026-11-14
 
