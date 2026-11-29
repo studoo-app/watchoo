@@ -22,7 +22,7 @@ l'interface web et les lignes en cause sur la fiche de revue du diagnostic (phas
 par contributeur en **v1.6.0** ; le lien vers la documentation dans la langue de l'interface web, les icônes du score IA et le score IA et les
 pistes des commits sur la page d'un contributeur en **v1.6.1** ; les conventions de projet (phase 8, sauf BR3) et le tri
 et les filtres du tableau de bord en **v1.7.0** ; l'interface allégée des conventions et la navigation collée en
-**v1.7.1** ; les noms donnés aux contributeurs, les pages de réglages et la mention Studoo Labs en **v1.8.0** ; les groupes de contributeurs en **v1.9.0**.
+**v1.7.1** ; les noms donnés aux contributeurs, les pages de réglages et la mention Studoo Labs en **v1.8.0** ; les groupes de contributeurs en **v1.9.0** ; GitHub Actions dans les conventions (phase 8.8), les trois pages des conventions et la recherche de contributeurs en **v1.10.0**.
 
 ```mermaid
 flowchart LR
@@ -189,7 +189,7 @@ L'import d'une organisation entière et les alertes passent en V3 (voir
 - Indicateurs de conformité à une charte de conventions (Conventional Commits, branches et pull requests,
   SemVer, CHANGELOG Keep a Changelog, README, `documentation/INDEX.md`) et vue « revue de jalon ».
   Constats objectifs, séparés du diagnostic, sans note globale, réservés au formateur, désactivés par défaut.
-- Sous-phases 8.0 à 8.8 (8.8 : GitHub Actions, TL6 et TL7, pas encore publiée) : voir [Conventions de projet](13-conventions.md#10-plan-par-phases-proposition).
+- Sous-phases 8.0 à 8.8 (8.8 : GitHub Actions, TL6 et TL7, publiée en v1.10.0) : voir [Conventions de projet](13-conventions.md#10-plan-par-phases-proposition).
 - **Statut** : **décidée** (décisions du mainteneur du 8 novembre 2026) ; phase **8.1** (conventions de
   commits, commande `watchoo conventions`, ajustements de A1, A2 et F4) et phase **8.2** (branches, titres
   de PR, tags et jalons, releases en information, CC5 à CC7, CC1 par intervalle entre tags, tendance de CC3,
