@@ -304,7 +304,7 @@ func TestConventionsLoadingVeil(t *testing.T) {
 		`<img src="/static/watchoo-icone-anime.svg" alt="" width="64" height="64" class="size-16">`,
 		"The conventions are computed from the local clones",
 		`href="/conventions" data-loading class="whitespace-nowrap menu-active"`,   // navigation entry
-		`href="/conventions/contributors" data-loading class="whitespace-nowrap">`, // tab
+		`href="/conventions/contributors" data-loading class="whitespace-nowrap">`, // onglet
 		`action="/conventions/milestone" data-loading`)
 	assertContains(t, e.get(repoPath(ids.Alice)), `href="/conventions" data-loading>`)
 	fr, _ := conventionsPullsEnv(t, withLang("fr"))
