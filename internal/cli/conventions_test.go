@@ -146,11 +146,11 @@ func TestConventionsMilestone(t *testing.T) {
 	t.Setenv("WATCHOO_CONVENTIONS_SINCE", "2020-01-01")
 	out = h.run("conventions", "--milestone", "v1.0.0").mustSucceed(t).stdout
 	assertContains(t, "--milestone", out,
-		"alice/projet: 1/14 criteria conform, 9 unknown", "CL9  unknown (no local clone)",
+		"alice/projet: 1/15 criteria conform, 10 unknown", "CL9  unknown (no local clone)",
 		"CC1  unknown (no local clone)", "BR1  not conform — 0/3 branches conform",
 		"SV1  not conform — v1.0 (missing_component)", "SV2  not conform — v1.0.0 nonconforming name (v1.0)",
 		"SV3  conform — no rewrite observed since",
-		"bob/projet: 0/14 criteria conform, 13 unknown", "DOC3  unknown (milestone tag missing, no due date)", "CC1  unknown (milestone tag missing, no due date)",
+		"bob/projet: 0/15 criteria conform, 14 unknown", "DOC3  unknown (milestone tag missing, no due date)", "CC1  unknown (milestone tag missing, no due date)",
 		"BR1  unknown (no branch to evaluate)", "SV2  not conform — v1.0.0 absent")
 	assertNotContains(t, "--milestone", out, conventionMessages...)
 	assertNotContains(t, "--milestone", out, "Contributors:", "Rates n/m")
@@ -167,7 +167,7 @@ func TestConventionsMilestone(t *testing.T) {
 	}
 	a := m.Repositories[0]
 	if !a.Evaluable || a.Reason != nil || a.Status != "nonconforming_name" || a.Tag == nil || *a.Tag != "v1.0" ||
-		len(a.TagCodes) != 1 || a.Interval != nil || a.Conform != 1 || a.Unknown != 9 || a.Total != 14 || len(a.Criteria) != 14 ||
+		len(a.TagCodes) != 1 || a.Interval != nil || a.Conform != 1 || a.Unknown != 10 || a.Total != 15 || len(a.Criteria) != 15 ||
 		a.Criteria[0].ID != "CC1" || a.Criteria[0].Status != "unknown" || *a.Criteria[0].Reason != "no_clone" ||
 		a.Criteria[1].Status != "nonconform" || a.Criteria[1].Reason != nil || a.Criteria[2].ID != "PR3" ||
 		*a.Criteria[2].Reason != "no_clone" || a.Arrivals == nil || a.Criteria[6].ID != "SV3" ||
@@ -189,7 +189,7 @@ func TestConventionsMilestone(t *testing.T) {
 		t.Errorf("--milestone 1.0.0 (fr): %+v", r)
 	}
 	fr := h.run("conventions", "--milestone", "v1.0.0").mustSucceed(t).stdout
-	assertContains(t, "--milestone (fr)", fr, "Revue du jalon v1.0.0", "alice/projet : 1/14 critères conformes, 9 inconnus",
+	assertContains(t, "--milestone (fr)", fr, "Revue du jalon v1.0.0", "alice/projet : 1/15 critères conformes, 10 inconnus",
 		"CC1  inconnu (pas de clone local)", "BR1  non conforme — 0/3 branches conformes")
 }
 
@@ -253,7 +253,7 @@ func TestConventionsLocalClone(t *testing.T) {
 	ms := h.run("conventions", "--milestone", "v1.0.0").mustSucceed(t).stdout
 	// Phase 8.3: no CHANGELOG, README nor INDEX at the tag; the absence counts once (RD1, DOC1), the
 	// criteria that read the file are unknown.
-	assertContains(t, "--milestone (clone)", ms, "alice/projet: 4/14 criteria conform, 6 unknown", "PR4  unknown (no data from the GitHub API)", "SV3  conform",
+	assertContains(t, "--milestone (clone)", ms, "alice/projet: 4/15 criteria conform, 6 unknown", "PR4  unknown (no data from the GitHub API)", "SV3  conform",
 		"CC1  conform — v0.1.0→v1.0.0 1/1 100%", "BR1  not conform — 1/2 branches conform", "SV1  conform — v1.0.0",
 		"SV2  conform — v1.0.0 present", "CL9  unknown (file absent)", "RD1  not conform", "DOC1  not conform",
 		"RD2  unknown (file absent)\n")
@@ -381,7 +381,7 @@ func TestConventionsFilesLocalClone(t *testing.T) {
 		"Documentation: 3/6 criteria conform, 0 unknown",
 		"DOC3 not conform — INDEX exhaustive: unreferenced (document not referenced by the INDEX, 2)",
 		"DOC4 not conform — Dead links: dead_link (dead relative link, 1)",
-		"Tooling: 0/3 criteria conform, 0 unknown", "TL1 not conform — commitlint configured: not_found")
+		"Tooling: 0/4 criteria conform, 0 unknown", "TL1 not conform — commitlint configured: not_found")
 	// The overview gives no path.
 	assertNotContains(t, "conventions (files)", out, "oubli.md", "Plan Final")
 
@@ -390,7 +390,7 @@ func TestConventionsFilesLocalClone(t *testing.T) {
 	a := rep.Repositories[0]
 	if a.Changelog.State != "computed" || a.Changelog.Reason != nil || a.Changelog.SHA == nil || a.Changelog.ComputedAt == nil ||
 		a.Readme.Conform != 4 || a.Docs.Conform != 3 || a.Docs.Lists.Computed || len(a.Docs.Lists.Unreferenced) != 0 ||
-		a.Tooling.Total != 3 {
+		a.Tooling.Total != 4 {
 		t.Errorf("files --json: %+v %+v", a.Changelog, a.Docs)
 	}
 	if c := a.Docs.Criteria[2]; c.ID != "DOC3" || c.Status != "nonconform" || c.Counts["unreferenced"] != 2 ||
@@ -428,7 +428,7 @@ func TestConventionsFilesLocalClone(t *testing.T) {
 	defer i18n.SetProcessForTest(i18n.French)()
 	fr := h.run("conventions", "alice/projet").mustSucceed(t).stdout
 	assertContains(t, "conventions (files, fr)", fr, "Critères de fichiers mesurés sur ",
-		"CHANGELOG : 8/8 critères conformes, 0 inconnus", "Outillage : 0/3 critères conformes, 0 inconnus",
+		"CHANGELOG : 8/8 critères conformes, 0 inconnus", "Outillage : 0/4 critères conformes, 0 inconnus",
 		"DOC3 non conforme — INDEX exhaustif : unreferenced (document non référencé par l'INDEX, 2)",
 		"Liens morts (DOC4, 1) : documentation/03-annexes/oubli.md → absent.md")
 }

@@ -2,7 +2,7 @@ package conventions
 
 // Critères de fichiers de la phase 8.3, mesurés sur l'arbre d'une révision du clone (tête de la branche
 // par défaut ou tag d'un jalon) : CHANGELOG (CL1 à CL9), README (RD1 à RD4), documentation (DOC1 à DOC5,
-// DOC8) et outillage (TL1 à TL3). Fonctions pures : l'appelant fournit la liste des chemins de l'arbre et
+// DOC8) et outillage (TL1 à TL3, TL6). Fonctions pures : l'appelant fournit la liste des chemins de l'arbre et
 // le contenu des fichiers demandés par FileBlobPaths (lus par les objets git, jamais par le système de
 // fichiers de repos/). Un résultat (FileResults) ne porte que des identifiants, des états, des codes et des
 // compteurs : ni chemin, ni contenu, ni cellule d'INDEX. Les listes de chemins (FileLists) sont rendues à
@@ -25,8 +25,8 @@ import (
 // (règles des commits, calculées à la lecture) : seuls les résultats de fichiers sont mis en cache
 // (repository_conventions), et un changement des règles de commit ne doit pas les invalider. Elle change
 // quand un même arbre peut recevoir d'autres états, codes ou compteurs. Version 2 (phase 8.7) : pistes de
-// l'arbre (FileResults.Leads).
-const FileRulesVersion = 2
+// l'arbre (FileResults.Leads). Version 3 (phase 8.8) : TL6, workflows GitHub Actions.
+const FileRulesVersion = 3
 
 // Critères de fichiers (clés --json), dans leur ordre d'affichage.
 const (
@@ -55,6 +55,7 @@ const (
 	CriterionTL1 = "TL1" // commitlint configuré
 	CriterionTL2 = "TL2" // hook commit-msg versionné
 	CriterionTL3 = "TL3" // gabarit de pull request
+	CriterionTL6 = "TL6" // GitHub Actions en place (phase 8.8)
 )
 
 // Familles de critères de fichiers (clés --json).
@@ -72,7 +73,7 @@ var (
 		CriterionCL6, CriterionCL7, CriterionCL8, CriterionCL9}
 	ReadmeCriteria  = []string{CriterionRD1, CriterionRD2, CriterionRD3, CriterionRD4}
 	DocsCriteria    = []string{CriterionDOC1, CriterionDOC2, CriterionDOC3, CriterionDOC4, CriterionDOC5, CriterionDOC8}
-	ToolingCriteria = []string{CriterionTL1, CriterionTL2, CriterionTL3}
+	ToolingCriteria = []string{CriterionTL1, CriterionTL2, CriterionTL3, CriterionTL6}
 )
 
 // Raisons d'un critère de fichiers inconnu (clés --json), en anglais.
@@ -154,7 +155,8 @@ const (
 
 	FileArchive = "archive" // DOC8 : archive versionnée
 
-	FileNotFound = "not_found" // TL1 à TL3 : non trouvé dans le dépôt
+	FileNotFound  = "not_found"  // TL1 à TL3, TL6 : non trouvé dans le dépôt
+	FileNoTrigger = "no_trigger" // TL6 : workflows sans déclencheur « on: » lisible
 
 	// Avertissements : signalés, sans effet sur la conformité.
 	FileFrenchLabel     = "french_label"     // libellé français admis (H1, [Non publié], catégories)
@@ -179,7 +181,7 @@ var AllFileCodes = []string{
 	FileMissingSection, FileIndexLinkAbsent, FileIndexLinkDead, FileIndexLinkFolder, FileChangelogLinkAbsent,
 	FileChangelogLinkDead, FileTooShort,
 	FileNoTable, FileMissingColumn, FileNoRows, FileUnreferenced, FileDuplicateRow, FileDeadLink,
-	FileCaseMismatch, FileDirName, FileFileName, FileArchive, FileNotFound,
+	FileCaseMismatch, FileDirName, FileFileName, FileArchive, FileNotFound, FileNoTrigger,
 	FileFrenchLabel, FileVPrefix, FileCategoryOrder, FileOfficeDocument, FileHuskyNoPrepare, FileTranslationOnly,
 }
 
@@ -223,6 +225,8 @@ const (
 	CountExtends      = "extends_conventional" // TL1 : 1 si une configuration étend config-conventional
 	CountTools        = "tools_mask"           // TL2 : masque des outils (bits dans l'ordre d'AllHookTools)
 	CountTemplates    = "templates"            // TL3 : gabarits de pull request
+	CountTriggered    = "triggered"            // TL6 : workflows avec au moins un déclencheur
+	CountTriggers     = "triggers_mask"        // TL6 : masque des déclencheurs (bits dans l'ordre d'AllWorkflowTriggers)
 )
 
 // MaxDocuments plafonne le nombre de documents de la documentation lus pour DOC4 (au-delà : « non lus »).

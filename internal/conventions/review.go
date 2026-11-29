@@ -34,10 +34,10 @@ const (
 // AllCriteria liste les critères de la revue de jalon, dans leur ordre d'affichage : CC1, BR1 (phase 8.2),
 // PR3 (phase 8.5) et PR4 (phase 8.6) : avec BR1, « branches par fonctionnalité, PR relues », SV1 et SV2
 // (phase 8.2), SV3 (phase 8.4 : avec SV1 et SV2, « tags de jalon jamais réécrits »), puis les critères de
-// fichiers mesurés sur l'arbre du tag du jalon (phase 8.3). Dans la revue, RD2 ne juge que la section installation du
+// fichiers mesurés sur l'arbre du tag du jalon (phase 8.3 ; TL6, phase 8.8). Dans la revue, RD2 ne juge que la section installation du
 // README.
 var AllCriteria = []string{CriterionCC1, CriterionBR1, CriterionPR3, CriterionPR4, CriterionSV1, CriterionSV2, CriterionSV3,
-	CriterionCL9, CriterionCL8, CriterionRD1, CriterionRD2, CriterionRD3, CriterionDOC1, CriterionDOC3}
+	CriterionCL9, CriterionCL8, CriterionRD1, CriterionRD2, CriterionRD3, CriterionDOC1, CriterionDOC3, CriterionTL6}
 
 // États d'un critère (clés --json).
 const (

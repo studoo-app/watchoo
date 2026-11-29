@@ -27,7 +27,7 @@ var expectedTables = []string{
 	"repositories", "branches", "contributors", "contributor_emails", "commits", "commit_branches",
 	"sync_runs", "pull_requests", "releases", "tags", "repository_languages", "commit_ai_signatures",
 	"commit_languages", "commit_signals", "repository_signals", "diagnostic_reviews",
-	"repository_conventions", "tag_observations", "branch_rewrites",
+	"repository_conventions", "tag_observations", "branch_rewrites", "repository_actions",
 }
 
 // expectedIndexes are the indexes created explicitly by the migrations.

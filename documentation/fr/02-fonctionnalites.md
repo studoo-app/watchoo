@@ -247,6 +247,10 @@ dans [Conventions de projet](13-conventions.md).
   - sur l'historique du clone, dans le détail d'un dépôt seulement : **DOC9** (fraîcheur de la
     documentation par rapport au code), **DOC10** (dates déclarées dans l'INDEX) et **TL5** (CC1 avant et
     après l'outillage, « n/a » sous 10 commits d'un côté).
+- **Phase 8.8**, GitHub Actions (une migration, aucun réglage) : le critère d'outillage **TL6** (au moins un
+  workflow `.github/workflows/*.yml` avec un déclencheur, lu dans le clone, aussi dans la revue de jalon) et
+  la piste **TL7** (nombre d'exécutions lu par l'API, issue des 100 dernières, date de la dernière ; une
+  requête par dépôt et par synchro, conventions activées). Des compteurs seulement, attribués à personne.
 - **Restitution** : commande `watchoo conventions` (`--milestone vX.Y.Z` pour la revue de jalon), page
   `/conventions`, section de la page d'un dépôt et page d'un contributeur ; jamais le message de commit ni le
   titre d'une PR, seulement le SHA court, le numéro de PR, l'auteur, les noms de branche et de tag et les

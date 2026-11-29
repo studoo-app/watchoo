@@ -275,7 +275,7 @@ classement sur les signatures, aucune adresse affichée. Règles :
   Depuis 1.9.0 (phase 8.3), la section se termine par les **fichiers** (`repo-conventions-files`) : la
   révision mesurée par la synchro sur la branche par défaut (SHA court, date du calcul), puis une grille par
   famille, **CHANGELOG** (CL1 à CL8), **README** (RD1 à RD4), **documentation** (DOC1 à DOC5, DOC8) et
-  **outillage** (TL1 à TL3), chacune « k/n critères conformes, u inconnus » avec, par critère, une pastille
+  **outillage** (TL1 à TL3, TL6 depuis la phase 8.8), chacune « k/n critères conformes, u inconnus » avec, par critère, une pastille
   et son texte, la raison d'un critère inconnu et les codes avec leur libellé (bloquant ou avertissement,
   nombre d'éléments ; sections trouvées pour RD2, mots pour RD4). Lu dans le cache de la synchro :
   « inconnus : pas encore calculé, lancez watchoo sync », « à recalculer » quand les réglages, les règles
@@ -320,7 +320,7 @@ classement sur les signatures, aucune adresse affichée. Règles :
   Depuis 1.13.0 (phase 8.7), la section se termine par un **bloc replié de pistes**
   (`repo-conventions-leads`, titre « Pistes : k à relire »), avec une note qui rappelle qu'elles invitent à
   relire et ne jugent pas : elles n'entrent dans aucune grille, aucun taux ni aucune revue de jalon. Chaque
-  piste (CL11, CL12, RD5, DOC6, DOC7, DOC9, DOC10, TL4, TL5, voir [Conventions de
+  piste (CL11, CL12, RD5, DOC6, DOC7, DOC9, DOC10, TL4, TL5, TL7 depuis la phase 8.8, voir [Conventions de
   projet](13-conventions.md#55-changelog-cl)) a une pastille neutre (« rien à relire », « sans objet »,
   « inconnue » avec sa raison) ou d'information (« à relire »), jamais une pastille conforme ou non
   conforme, puis ses codes avec le nombre d'éléments, ses compteurs et, pour DOC9 et TL5, ses dates. DOC9,
@@ -734,7 +734,10 @@ place le voile par le CSSOM (permis par la CSP).
   précédence et les commits `feat`/`fix` depuis le CHANGELOG (phase 8.4) ; depuis 1.11.0, une colonne
   **Hors PR, méthodes de fusion** : commits hors pull request sur ceux du premier parent de la branche par
   défaut (PR3) et la pastille des méthodes de fusion autorisées (BR5) ; depuis 1.12.0, une colonne **PR
-  fusionnées relues** : « r/k relues · u pas encore lues » (PR4).
+  fusionnées relues** : « r/k relues · u pas encore lues » (PR4) ; depuis la phase 8.8, une ligne **Intégration
+  continue (GitHub Actions)** : le nombre de workflows (TL6, « aucun workflow » sinon), puis le nombre d'exécutions
+  enregistrées par GitHub et la date de la dernière (TL7), avec une pastille « dernière exécution échouée »,
+  ou « exécutions inconnues » avec la raison (mode Git local, Actions désactivé, pas encore lu).
 - **Par contributeur** : par nom, jamais triés par conformité : commits conformes (CC3), tendance (avant /
   depuis le dernier tag final), titres de pull request et branches conformes (seulement les branches de tête
   de ses pull requests), et depuis 1.11.0 les commits dont la personne est l'auteur arrivés hors pull

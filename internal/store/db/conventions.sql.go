@@ -205,6 +205,50 @@ func (q *Queries) ListOpenTagObservations(ctx context.Context, repoID int64) ([]
 	return items, nil
 }
 
+const listRepositoryActions = `-- name: ListRepositoryActions :many
+SELECT repo_id, status, total, sampled, success, failure, cancelled, other, last_run_at, last_failed,
+       checked_at
+FROM repository_actions
+WHERE (?1 IS NULL OR repo_id = ?1)
+ORDER BY repo_id
+`
+
+// Executions GitHub Actions lues (repo_id NULL = tous les depots), par depot.
+func (q *Queries) ListRepositoryActions(ctx context.Context, repoID interface{}) ([]RepositoryAction, error) {
+	rows, err := q.db.QueryContext(ctx, listRepositoryActions, repoID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []RepositoryAction{}
+	for rows.Next() {
+		var i RepositoryAction
+		if err := rows.Scan(
+			&i.RepoID,
+			&i.Status,
+			&i.Total,
+			&i.Sampled,
+			&i.Success,
+			&i.Failure,
+			&i.Cancelled,
+			&i.Other,
+			&i.LastRunAt,
+			&i.LastFailed,
+			&i.CheckedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRepositoryConventions = `-- name: ListRepositoryConventions :many
 SELECT repo_id, rev_kind, tag_name, rev_sha, rules_version, config_hash, results, computed_at
 FROM repository_conventions
@@ -335,6 +379,55 @@ func (q *Queries) SeeTagObservation(ctx context.Context, arg SeeTagObservationPa
 		return 0, err
 	}
 	return result.RowsAffected()
+}
+
+const upsertRepositoryActions = `-- name: UpsertRepositoryActions :exec
+INSERT INTO repository_actions (repo_id, status, total, sampled, success, failure, cancelled, other,
+                                last_run_at, last_failed, checked_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (repo_id) DO UPDATE SET
+    status = excluded.status,
+    total = excluded.total,
+    sampled = excluded.sampled,
+    success = excluded.success,
+    failure = excluded.failure,
+    cancelled = excluded.cancelled,
+    other = excluded.other,
+    last_run_at = excluded.last_run_at,
+    last_failed = excluded.last_failed,
+    checked_at = excluded.checked_at
+`
+
+type UpsertRepositoryActionsParams struct {
+	RepoID     int64
+	Status     string
+	Total      int64
+	Sampled    int64
+	Success    int64
+	Failure    int64
+	Cancelled  int64
+	Other      int64
+	LastRunAt  sql.NullString
+	LastFailed int64
+	CheckedAt  string
+}
+
+// Enregistre les executions GitHub Actions lues pour un depot (remplace la ligne precedente).
+func (q *Queries) UpsertRepositoryActions(ctx context.Context, arg UpsertRepositoryActionsParams) error {
+	_, err := q.db.ExecContext(ctx, upsertRepositoryActions,
+		arg.RepoID,
+		arg.Status,
+		arg.Total,
+		arg.Sampled,
+		arg.Success,
+		arg.Failure,
+		arg.Cancelled,
+		arg.Other,
+		arg.LastRunAt,
+		arg.LastFailed,
+		arg.CheckedAt,
+	)
+	return err
 }
 
 const upsertRepositoryConventions = `-- name: UpsertRepositoryConventions :exec

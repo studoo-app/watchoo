@@ -246,6 +246,10 @@ details are in
   - from the clone's history, in the detail of a repository only: **DOC9** (freshness of the documentation
     against the code), **DOC10** (dates declared in the INDEX) and **TL5** (CC1 before and after the
     tooling, "n/a" under 10 commits on either side).
+- **Phase 8.8**, GitHub Actions (one migration, no setting): the tooling criterion **TL6** (at least one
+  `.github/workflows/*.yml` workflow with a trigger, read in the clone, also in the milestone review) and the
+  lead **TL7** (number of runs read through the API, outcome of the last 100, date of the last one; one
+  request per repository and per sync, conventions enabled). Counters only, attributed to no one.
 - **Output**: `watchoo conventions` command (`--milestone vX.Y.Z` for the milestone review), `/conventions`
   page, section of a repository's page and contributor's page; never the commit message nor a pull request
   title, only the short SHA, the pull request number, the author, the branch and tag names and the codes.

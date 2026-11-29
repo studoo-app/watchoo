@@ -132,3 +132,52 @@ func TestToolingPRTemplate(t *testing.T) {
 		t.Errorf("sections = %q", got)
 	}
 }
+
+func TestWorkflowTriggers(t *testing.T) {
+	cases := []struct {
+		yaml string
+		want []string
+	}{
+		{"name: CI\non: push\njobs:\n  build:\n    runs-on: ubuntu-latest\n", []string{TriggerPush}},
+		{"on: [push, pull_request]\n", []string{TriggerPush, TriggerPullRequest}},
+		{"\"on\":\n  pull_request_target:\n    branches: [main]\n", []string{TriggerPullRequest}},
+		{"on:\n  push:\n    branches:\n      - main\n  schedule:\n    - cron: '0 0 * * *'\n  workflow_dispatch:\njobs: {}\n",
+			[]string{TriggerPush, TriggerSchedule, TriggerWorkflowDispatch}},
+		{"on:\n  - push\n  - release # a comment\n", []string{TriggerPush, TriggerOther}},
+		{"# on: push\nname: x\njobs: {}\n", nil},  // commented out
+		{"jobs:\n  a:\n    on: push\n", nil},      // not at the top level
+		{"name: x\non:\n\njobs:\n  a: {}\n", nil}, // empty trigger
+		{"on: push # nightly\n", []string{TriggerPush}},
+	}
+	for _, tc := range cases {
+		if got := WorkflowTriggers(workflowTriggers([]byte(tc.yaml))); !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("%q: triggers = %v, want %v", tc.yaml, got, tc.want)
+		}
+	}
+}
+
+func TestToolingGitHubActions(t *testing.T) {
+	// Two workflows, one with triggers: conforming; only counters are kept.
+	c := byID(t, toolingChecks(map[string]string{
+		".github/workflows/ci.yml":       "on: [push, pull_request]\njobs:\n  test:\n    steps:\n      - run: echo $SECRET_TOKEN\n",
+		".github/workflows/notes.yaml":   "name: notes only\n",
+		".github/workflows/sub/deep.yml": "on: push\n", // subfolder: ignored by GitHub
+		"ci.yml":                         "on: push\n",
+	}), CriterionTL6)
+	wantCheck(t, c, CriterionConform)
+	want := map[string]int{CountWorkflows: 2, CountTriggered: 1, CountTriggers: 0b11}
+	if !reflect.DeepEqual(c.Counts, want) {
+		t.Errorf("TL6 counts = %v, want %v", c.Counts, want)
+	}
+	// No workflow; workflows without a trigger.
+	wantCheck(t, byID(t, toolingChecks(map[string]string{"README.md": "GitHub Actions"}), CriterionTL6),
+		CriterionNonconform, FileNotFound)
+	wantCheck(t, byID(t, toolingChecks(map[string]string{".github/workflows/a.yml": "jobs: {}\n"}), CriterionTL6),
+		CriterionNonconform, FileNoTrigger)
+	// Unread workflow and nothing else: unknown.
+	tree := FileTree{Paths: []string{".github/workflows/a.yml"}}
+	if c := byID(t, DetectTooling(tree, fileOpts()), CriterionTL6); c.Status != CriterionUnknown ||
+		c.Reason != UnknownBlobUnreadable || c.Counts[CountUnread] != 1 {
+		t.Errorf("TL6 unread = %+v", c)
+	}
+}

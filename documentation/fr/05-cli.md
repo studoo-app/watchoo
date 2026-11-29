@@ -204,7 +204,7 @@ refait à chaque synchro (voir [Architecture](03-architecture.md#authentificatio
   chaque dépôt ajoute les **critères de fichiers**, mesurés par la synchro sur l'arbre de la tête de la
   branche par défaut du clone local et gardés en cache : la révision mesurée (SHA court, date du calcul),
   puis une grille par famille, **CHANGELOG** (CL1 à CL8), **README** (RD1 à RD4), **documentation** (DOC1 à
-  DOC5, DOC8) et **outillage** (TL1 à TL3), en « k/n critères conformes, u inconnus », suivie de chaque
+  DOC5, DOC8) et **outillage** (TL1 à TL3, et TL6 GitHub Actions depuis la phase 8.8), en « k/n critères conformes, u inconnus », suivie de chaque
   critère non conforme, inconnu (avec sa raison) ou porteur d'un avertissement, avec ses codes et leur
   libellé. Rien de calculé encore : « inconnus (pas encore calculé, lancez watchoo sync) » ; réglages,
   règles ou révision changés depuis : « à recalculer » ; sans clone local : « pas de clone local ». Avec un
@@ -262,7 +262,8 @@ refait à chaque synchro (voir [Architecture](03-architecture.md#authentificatio
   jugent pas, avec le nombre de pistes « à relire » : CL11 (liens de comparaison du CHANGELOG), CL12
   (recopie de `git log`), RD5 (installation dans le README), DOC6 (en-têtes des documents), DOC7 (schémas et
   images), DOC9 (fraîcheur de la documentation), DOC10 (dates déclarées dans l'INDEX), TL4 (CI qui vérifie
-  les conventions) et TL5 (effet de l'outillage). Chaque piste est « rien à relire », « à relire » (avec ses
+  les conventions), TL5 (effet de l'outillage) et, depuis la phase 8.8, TL7 (exécutions GitHub Actions lues
+  par l'API : nombre d'exécutions, issue des 100 dernières, date de la dernière). Chaque piste est « rien à relire », « à relire » (avec ses
   codes et le nombre d'éléments), « sans objet » (effectif trop petit, aucun titre de version, aucun
   outillage, aucune colonne de date) ou « inconnue » (avec sa raison), suivie de ses compteurs et, pour DOC9 et TL5, de ses dates. Une
   piste n'entre dans aucune grille, aucun taux ni aucune revue de jalon. Sans dépôt, seules les pistes à

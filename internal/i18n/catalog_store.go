@@ -57,6 +57,7 @@ var storeTexts = map[string]entry{
 	"store.diagnostic.write":           {"diagnostic signals of commit %s", "signaux de diagnostic du commit %s"},
 	"store.conventions.commits":        {"commits of repository %d for the conventions", "commits du dépôt %d pour les conventions"},
 	"store.conventions.files":          {"file criteria of the conventions of repository %d", "critères de fichiers des conventions du dépôt %d"},
+	"store.conventions.actions":        {"GitHub Actions runs of repository %d", "exécutions GitHub Actions du dépôt %d"},
 	"store.conventions.rewrites":       {"rewrites of the default branch of repository %d", "réécritures de la branche par défaut du dépôt %d"},
 	"store.conventions.tag_history":    {"tag observations of repository %d", "observations des tags du dépôt %d"},
 	"store.conventions.pulls":          {"pull requests of repository %d for the conventions", "pull requests du dépôt %d pour les conventions"},

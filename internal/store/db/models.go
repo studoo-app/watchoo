@@ -193,6 +193,20 @@ type Repository struct {
 	ConventionsPrsVersion sql.NullInt64
 }
 
+type RepositoryAction struct {
+	RepoID     int64
+	Status     string
+	Total      int64
+	Sampled    int64
+	Success    int64
+	Failure    int64
+	Cancelled  int64
+	Other      int64
+	LastRunAt  sql.NullString
+	LastFailed int64
+	CheckedAt  string
+}
+
 type RepositoryConvention struct {
 	RepoID       int64
 	RevKind      string

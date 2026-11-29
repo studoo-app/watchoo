@@ -195,3 +195,45 @@ func (s *Store) DeleteRepositoryConventionHead(ctx context.Context, repoID int64
 	}
 	return int(n), nil
 }
+
+// SaveRepositoryActions enregistre les exécutions GitHub Actions lues pour un dépôt (phase 8.8, TL7) ; elles
+// remplacent la lecture précédente. La base refuse un état inconnu ou des compteurs incohérents.
+func (s *Store) SaveRepositoryActions(ctx context.Context, a model.RepositoryActions) error {
+	failed := int64(0)
+	if a.LastFailed {
+		failed = 1
+	}
+	err := s.queries.UpsertRepositoryActions(ctx, db.UpsertRepositoryActionsParams{
+		RepoID: a.RepoID, Status: a.Status, Total: int64(a.Total), Sampled: int64(a.Sampled),
+		Success: int64(a.Success), Failure: int64(a.Failure), Cancelled: int64(a.Cancelled), Other: int64(a.Other),
+		LastRunAt: nullTime(a.LastRunAt), LastFailed: failed, CheckedAt: FormatTime(a.CheckedAt),
+	})
+	if err != nil {
+		return wrapErr(i18n.T("store.conventions.actions", a.RepoID), err)
+	}
+	return nil
+}
+
+// RepositoryActions renvoie les exécutions GitHub Actions lues, par dépôt (repoID 0 = tous les dépôts) ;
+// un dépôt jamais lu n'a pas d'entrée.
+func (s *Store) RepositoryActions(ctx context.Context, repoID int64) (map[int64]model.RepositoryActions, error) {
+	rows, err := s.queries.ListRepositoryActions(ctx, optionalID(repoID))
+	if err != nil {
+		return nil, wrapErr(i18n.T("store.conventions.actions", repoID), err)
+	}
+	out := make(map[int64]model.RepositoryActions, len(rows))
+	for _, r := range rows {
+		checked, err := ParseTime(r.CheckedAt)
+		if err != nil {
+			return nil, wrapErr(i18n.T("store.conventions.actions", r.RepoID), err)
+		}
+		last, err := parseNullTime(r.LastRunAt)
+		if err != nil {
+			return nil, wrapErr(i18n.T("store.conventions.actions", r.RepoID), err)
+		}
+		out[r.RepoID] = model.RepositoryActions{RepoID: r.RepoID, Status: r.Status, Total: int(r.Total),
+			Sampled: int(r.Sampled), Success: int(r.Success), Failure: int(r.Failure), Cancelled: int(r.Cancelled),
+			Other: int(r.Other), LastRunAt: last, LastFailed: r.LastFailed == 1, CheckedAt: checked}
+	}
+	return out, nil
+}

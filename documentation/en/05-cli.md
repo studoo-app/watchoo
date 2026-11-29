@@ -207,7 +207,7 @@ stars. The choice is made again at each sync (see
   each repository adds the **file criteria** measured by the sync on the tree of the head of the default
   branch of the local clone and kept in a cache: the revision measured (short SHA, date of the
   computation), then one grid per family, **CHANGELOG** (CL1 to CL8), **README** (RD1 to RD4),
-  **documentation** (DOC1 to DOC5, DOC8) and **tooling** (TL1 to TL3), as "k/n criteria conform, u
+  **documentation** (DOC1 to DOC5, DOC8) and **tooling** (TL1 to TL3, and TL6 GitHub Actions since phase 8.8), as "k/n criteria conform, u
   unknown", followed by each criterion not conform, unknown (with its reason) or carrying a warning, with its
   codes and their label. Nothing computed yet: "unknown (not computed yet, run watchoo sync)"; settings,
   rules or revision changed since: "to recompute"; no local clone: "no local clone". With a repository
@@ -261,8 +261,9 @@ stars. The choice is made again at each sync (see
   each repository ends with the **leads**, under a title that recalls that they invite to reread and do not
   judge, with the number of leads "to look at": CL11 (comparison links of the CHANGELOG), CL12 (copy of
   `git log`), RD5 (installation in the README), DOC6 (document headers), DOC7 (diagrams and images), DOC9
-  (freshness of the documentation), DOC10 (dates declared in the INDEX), TL4 (CI checking the conventions)
-  and TL5 (effect of the tooling). Each lead is "nothing to look at", "to look at" (with its codes and the
+  (freshness of the documentation), DOC10 (dates declared in the INDEX), TL4 (CI checking the conventions),
+  TL5 (effect of the tooling) and, since phase 8.8, TL7 (GitHub Actions runs read through the API: number of
+  runs, outcome of the last 100, date of the last one). Each lead is "nothing to look at", "to look at" (with its codes and the
   number of items), "not applicable" (sample too small, no version heading, no tooling, no
   date column) or "unknown" (with its
   reason), followed by its counters and, for DOC9 and TL5, its dates. A lead counts in no grid, no rate and

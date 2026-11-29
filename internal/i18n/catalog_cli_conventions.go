@@ -521,6 +521,9 @@ Options :
 	"cli.conv.reason.no_version":           {"no version heading", "aucun titre de version"},
 	"cli.conv.reason.introduction_unknown": {"introduction date of the tooling not measurable", "date d'introduction de l'outillage non mesurable"},
 	"cli.conv.reason.no_tooling":           {"no commit tooling found", "aucun outillage des commits trouvé"},
+	"cli.conv.reason.actions_unavailable":  {"GitHub Actions disabled or not visible to the account", "GitHub Actions désactivé ou non visible pour le compte"},
+	"cli.conv.reason.not_read":             {"not read yet, run watchoo sync", "pas encore lu, lancer watchoo sync"},
+	"cli.conv.reason.no_workflow":          {"no GitHub Actions workflow", "aucun workflow GitHub Actions"},
 	"cli.conv.reason.no_date_column":       {"no INDEX table with a document and a date column", "aucun tableau de l'INDEX avec une colonne document et une colonne date"},
 	"cli.conv.reason.no_merged_pr":         {"no merged pull request", "aucune pull request fusionnée"},
 	"cli.conv.reason.no_tag_date": {

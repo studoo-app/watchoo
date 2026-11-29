@@ -75,6 +75,7 @@ const (
 	MethodCommitStats    Method = "CommitStats"
 	MethodPullRequests   Method = "PullRequests"
 	MethodPullReviews    Method = "PullRequestReviews"
+	MethodWorkflowRuns   Method = "WorkflowRuns"
 	MethodReleases       Method = "Releases"
 	MethodTags           Method = "Tags"
 	MethodRateLimit      Method = "RateLimit"
@@ -84,7 +85,8 @@ const (
 func (m Method) valid() bool {
 	switch m {
 	case MethodRepository, MethodRepositoryByID, MethodBranches, MethodListCommits, MethodCompareCommits,
-		MethodCommitStats, MethodPullRequests, MethodPullReviews, MethodReleases, MethodTags, MethodRateLimit:
+		MethodCommitStats, MethodPullRequests, MethodPullReviews, MethodWorkflowRuns, MethodReleases, MethodTags,
+		MethodRateLimit:
 		return true
 	}
 	return false
@@ -133,6 +135,7 @@ type fakeRepo struct {
 	stats    map[string]provider.CommitStats
 	pulls    map[int]provider.PullRequest         // number → pull request (SetPullRequests)
 	reviews  map[int][]provider.PullRequestReview // number → reviews (SetPullRequestReviews)
+	runs     *provider.WorkflowRuns               // GitHub Actions runs (SetWorkflowRuns); nil = none
 	releases []provider.Release                   // SetReleases
 	tags     []provider.Tag                       // SetTags, in the given order
 }
@@ -445,6 +448,24 @@ func (f *Fake) SetPullRequests(repoID int64, pulls ...provider.PullRequest) {
 		pr.ClosedAt, pr.MergedAt = utcSecond(pr.ClosedAt), utcSecond(pr.MergedAt)
 		repo.pulls[pr.Number] = pr
 	}
+}
+
+// SetWorkflowRuns replaces the GitHub Actions runs of the repository repoID: total is the number given
+// by the forge, runs the most recent first (at most provider.MaxWorkflowRuns are returned). The dates are
+// converted to UTC and truncated to the second. Unknown repository or negative total: panic.
+func (f *Fake) SetWorkflowRuns(repoID int64, total int, runs ...provider.WorkflowRun) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	repo := f.repoLocked("providertest.SetWorkflowRuns", repoID)
+	if total < 0 {
+		panic(fmt.Sprintf("providertest.SetWorkflowRuns: negative total %d", total))
+	}
+	out := make([]provider.WorkflowRun, 0, len(runs))
+	for _, r := range runs {
+		r.CreatedAt = utcSecond(r.CreatedAt)
+		out = append(out, r)
+	}
+	repo.runs = &provider.WorkflowRuns{Total: total, Runs: out}
 }
 
 // SetPullRequestReviews replaces the reviews of the pull request number of the repository repoID, kept
@@ -1138,6 +1159,34 @@ func (f *Fake) PullRequestReviews(ctx context.Context, owner, name string, numbe
 			break
 		}
 		out = append(out, r)
+	}
+	return out, nil
+}
+
+// WorkflowRuns implements provider.Provider: runs set by SetWorkflowRuns (at most
+// provider.MaxWorkflowRuns), zero runs if none were set; unknown repository → provider.ErrNotFound.
+func (f *Fake) WorkflowRuns(ctx context.Context, owner, name string) (provider.WorkflowRuns, error) {
+	if err := f.begin(ctx, Call{Method: MethodWorkflowRuns, Owner: owner, Name: name}); err != nil {
+		return provider.WorkflowRuns{}, err
+	}
+	if err := provider.ValidateRepo(owner, name); err != nil {
+		return provider.WorkflowRuns{}, err
+	}
+	op := i18n.T("provider.github.op.workflow_runs", owner, name)
+	path := repoPath(owner, name) + "/actions/runs"
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.prepare(MethodWorkflowRuns, owner, name, op, path); err != nil {
+		return provider.WorkflowRuns{}, err
+	}
+	repo := f.lookup(owner, name)
+	if repo == nil {
+		return provider.WorkflowRuns{}, apiError(op, path, statusNotFound, provider.ErrNotFound)
+	}
+	out := provider.WorkflowRuns{Runs: []provider.WorkflowRun{}}
+	if repo.runs != nil {
+		out.Total = repo.runs.Total
+		out.Runs = append(out.Runs, repo.runs.Runs[:min(len(repo.runs.Runs), provider.MaxWorkflowRuns)]...)
 	}
 	return out, nil
 }

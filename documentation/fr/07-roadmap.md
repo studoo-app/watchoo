@@ -189,7 +189,7 @@ L'import d'une organisation entière et les alertes passent en V3 (voir
 - Indicateurs de conformité à une charte de conventions (Conventional Commits, branches et pull requests,
   SemVer, CHANGELOG Keep a Changelog, README, `documentation/INDEX.md`) et vue « revue de jalon ».
   Constats objectifs, séparés du diagnostic, sans note globale, réservés au formateur, désactivés par défaut.
-- Sous-phases 8.0 à 8.7 : voir [Conventions de projet](13-conventions.md#10-plan-par-phases-proposition).
+- Sous-phases 8.0 à 8.8 (8.8 : GitHub Actions, TL6 et TL7, pas encore publiée) : voir [Conventions de projet](13-conventions.md#10-plan-par-phases-proposition).
 - **Statut** : **décidée** (décisions du mainteneur du 8 novembre 2026) ; phase **8.1** (conventions de
   commits, commande `watchoo conventions`, ajustements de A1, A2 et F4) et phase **8.2** (branches, titres
   de PR, tags et jalons, releases en information, CC5 à CC7, CC1 par intervalle entre tags, tendance de CC3,

@@ -245,7 +245,7 @@ func TestFileResultsHoldNoPath(t *testing.T) {
 		}
 	}
 	if res.RulesVersion != FileRulesVersion || len(res.Changelog) != 8 || len(res.Readme) != 4 ||
-		len(res.Docs) != 6 || len(res.Tooling) != 3 {
+		len(res.Docs) != 6 || len(res.Tooling) != 4 {
 		t.Errorf("grilles = %+v", res)
 	}
 	if len(lists.Archives) != 1 || len(lists.OfficeDocuments) != 1 || len(lists.DeadLinks) != 1 {

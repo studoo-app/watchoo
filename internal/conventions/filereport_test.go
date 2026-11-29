@@ -86,7 +86,7 @@ func TestBuildFilesNotComputed(t *testing.T) {
 	}
 	// Every criterion of the head is unknown, CL9 excluded (milestone trees only).
 	st := familyStatuses(f)
-	if len(st) != 21 || st["CL1"] != "unknown:not_computed" || st["TL3"] != "unknown:not_computed" || st["CL9"] != "" {
+	if len(st) != 22 || st["CL1"] != "unknown:not_computed" || st["TL3"] != "unknown:not_computed" || st["CL9"] != "" {
 		t.Errorf("statuses: %v", st)
 	}
 	for _, fam := range f.Results.Families() {
@@ -223,7 +223,7 @@ func TestReviewMilestoneFiles(t *testing.T) {
 	got := statuses(p.Criteria)[7:]
 	// Tree of the tag: CHANGELOG section present, README without installation section, INDEX exhaustive.
 	want := []string{"CL9:conform:", "CL8:conform:", "RD1:conform:", "RD2:nonconform:", "RD3:conform:",
-		"DOC1:conform:", "DOC3:conform:"}
+		"DOC1:conform:", "DOC3:conform:", "TL6:nonconform:"}
 	if !slices.Equal(got, want) {
 		t.Errorf("files: %v", got)
 	}

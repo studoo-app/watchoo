@@ -23,6 +23,7 @@ type fakeReader struct {
 	obs         map[int64][]model.TagObservation
 	rewrites    map[int64][]model.BranchRewrite
 	tagDates    map[int64]map[string]time.Time
+	actions     map[int64]model.RepositoryActions
 	errHistory  error
 	errRepos    error
 	errBranches error
@@ -64,6 +65,16 @@ func (f *fakeReader) ConventionTagDates(_ context.Context, id int64) (map[string
 		out[k] = v
 	}
 	return out, f.errHistory
+}
+
+func (f *fakeReader) RepositoryActions(_ context.Context, id int64) (map[int64]model.RepositoryActions, error) {
+	out := map[int64]model.RepositoryActions{}
+	for k, v := range f.actions {
+		if id == 0 || k == id {
+			out[k] = v
+		}
+	}
+	return out, nil
 }
 
 func (f *fakeReader) ListRepositories(context.Context) ([]model.Repository, error) {

@@ -23,6 +23,7 @@
 //     date, then order of addition), paginated; unknown base or head, or no common ancestor
 //     → 404 "Not Found" (like GitHub);
 //   - GET …/pulls, …/releases, …/tags (V2): see pulls.go;
+//   - GET …/actions/runs?per_page (phase 8.8): see actions.go;
 //   - GET /rate_limit: {"resources":{"core":{…},…},"rate":{…}}, free, always served (even with an
 //     exhausted quota, even during a secondary limit).
 //
@@ -133,14 +134,17 @@ type Server struct {
 // repoState is the state of a simulated repository.
 type repoState struct {
 	Repo
-	access   Access
-	commits  map[string]*commitState
-	seq      int               // number of commits added since creation (order of addition)
-	branches map[string]string // name → head SHA
-	pulls    map[int]PullRequest
-	reviews  map[int][]Review // PR number → reviews (SetReviews), phase 8.6
-	releases []Release
-	tags     []Tag
+	access    Access
+	commits   map[string]*commitState
+	seq       int               // number of commits added since creation (order of addition)
+	branches  map[string]string // name → head SHA
+	pulls     map[int]PullRequest
+	reviews   map[int][]Review // PR number → reviews (SetReviews), phase 8.6
+	runs      []WorkflowRun    // GitHub Actions runs, most recent first (SetWorkflowRuns), phase 8.8
+	runTotal  int              // total_count served (SetWorkflowRuns)
+	noActions bool             // Actions disabled: 404 (DisableActions)
+	releases  []Release
+	tags      []Tag
 }
 
 // commitState is a simulated commit and its rank of addition in the repository. It is no longer

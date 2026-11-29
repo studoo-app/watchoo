@@ -67,6 +67,9 @@ func LeadDetail(t Translate, date func(time.Time) string, l LeadCheck) string {
 		parts = append(parts, t("conv.lead_detail.TL5", c[CountBeforeConform], c[CountBefore], c[CountBeforePercent],
 			c[CountAfterConform], c[CountAfter], c[CountAfterPercent]),
 			t("conv.lead_detail.TL5_sources", c[CountSources], c[CountUndatedSources]))
+	case CriterionTL7:
+		parts = append(parts, t("conv.lead_detail.TL7", c[CountRuns], c[CountSampled], c[CountSuccess],
+			c[CountFailure], c[CountCancelled], c[CountOther]))
 	}
 	for _, k := range AllLeadDates {
 		if at, ok := l.Dates[k]; ok && !at.IsZero() {

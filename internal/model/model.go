@@ -181,6 +181,29 @@ type RepositoryConventions struct {
 	ComputedAt   time.Time // date du calcul, UTC
 }
 
+// États de la lecture des exécutions GitHub Actions d'un dépôt (RepositoryActions.Status).
+const (
+	ActionsRead        = "ok"          // exécutions lues
+	ActionsUnavailable = "unavailable" // 404 ou 403 : Actions désactivé ou non visible pour le compte
+)
+
+// RepositoryActions sont les exécutions GitHub Actions d'un dépôt réduites à des compteurs (table
+// repository_actions, phase 8.8, TL7 des conventions) : ni acteur, ni branche, ni commit, ni nom de
+// workflow.
+type RepositoryActions struct {
+	RepoID     int64
+	Status     string    // ActionsRead ou ActionsUnavailable
+	Total      int       // nombre d'exécutions enregistrées par la forge
+	Sampled    int       // exécutions lues (au plus 100), les plus récentes
+	Success    int       // parmi Sampled : réussies
+	Failure    int       // échouées (avec timed_out, startup_failure)
+	Cancelled  int       // annulées
+	Other      int       // ignorées, neutres, action requise, en cours
+	LastRunAt  time.Time // création de l'exécution la plus récente ; zéro sans exécution
+	LastFailed bool      // la plus récente exécution terminée n'a pas réussi
+	CheckedAt  time.Time // date de la lecture, UTC
+}
+
 // ConventionCommit est un commit lu pour les conventions (phase 8.1, internal/conventions) : le message
 // n'est lu qu'en mémoire pour être analysé, jamais gardé ni affiché ni journalisé.
 type ConventionCommit struct {

@@ -190,7 +190,7 @@ Importing a whole organization and the alerts move to V3 (see
   SemVer, Keep a Changelog CHANGELOG, README, `documentation/INDEX.md`) and a "milestone review" view.
   Objective findings, separate from the diagnosis, with no overall grade, for the trainer only, disabled by
   default.
-- Sub-phases 8.0 to 8.7: see [Project conventions](13-conventions.md#10-phase-plan-proposal).
+- Sub-phases 8.0 to 8.8 (8.8: GitHub Actions, TL6 and TL7, not released yet): see [Project conventions](13-conventions.md#10-phase-plan-proposal).
 - **Status**: **decided** (maintainer decisions of November 8, 2026); phase **8.1** (commit conventions,
   `watchoo conventions` command, adjustments to A1, A2 and F4) and phase **8.2** (branches, pull request
   titles, tags and milestones, releases as information, CC5 to CC7, CC1 per range between tags, CC3 trend,

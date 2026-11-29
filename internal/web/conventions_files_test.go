@@ -73,7 +73,7 @@ func TestRepoConventionsFiles(t *testing.T) {
 	// Nothing computed yet, and no clone: unknown.
 	section := conventionsSection(t, e.get(repoPath(ids.Alice)).Body.String())
 	for _, want := range []string{`id="repo-conventions-files"`, "File criteria unknown: no local clone.",
-		"CHANGELOG · 0/8 criteria conform, 8 unknown", "Tooling · 0/3 criteria conform, 3 unknown"} {
+		"CHANGELOG · 0/8 criteria conform, 8 unknown", "Tooling · 0/4 criteria conform, 4 unknown"} {
 		if !strings.Contains(section, want) {
 			t.Errorf("conventions section without %q", want)
 		}
@@ -84,7 +84,7 @@ func TestRepoConventionsFiles(t *testing.T) {
 	for _, want := range []string{"Measured by the sync on the commit ", "CHANGELOG · 6/8 criteria conform, 0 unknown",
 		"<code>unreleased_absent</code> no [Unreleased] section", "README · 1/4 criteria conform, 0 unknown",
 		"sections found 1/8", "Documentation · 3/6 criteria conform, 2 unknown", "INDEX present",
-		"<code>absent</code> file not found", "(file absent)", "Tooling · 0/3 criteria conform, 0 unknown",
+		"<code>absent</code> file not found", "(file absent)", "Tooling · 0/4 criteria conform, 0 unknown",
 		"Path lists unavailable: no local clone.", "credited to nobody"} {
 		if !strings.Contains(section, want) {
 			t.Errorf("conventions section without %q", want)
@@ -94,7 +94,7 @@ func TestRepoConventionsFiles(t *testing.T) {
 
 	// Overview: a summary per family, the reason when unknown.
 	w := e.get("/conventions")
-	assertContains(t, w, "Files", "CHANGELOG 6/8", "README 1/4", "Documentation 3/6 · 2 unknown", "Tooling 0/3",
+	assertContains(t, w, "Files", "CHANGELOG 6/8", "README 1/4", "Documentation 3/6 · 2 unknown", "Tooling 0/4",
 		"unknown (no local clone)")
 
 	// The contributor page never shows a file criterion (repository indicators).
@@ -104,7 +104,7 @@ func TestRepoConventionsFiles(t *testing.T) {
 	fr.cacheFiles(ids2.Alice)
 	section = conventionsSection(t, fr.get(repoPath(ids2.Alice)).Body.String())
 	for _, want := range []string{"Fichiers : CHANGELOG, README, documentation, outillage",
-		"CHANGELOG · 6/8 critères conformes, 0 inconnus", "aucune section [Unreleased]", "Outillage · 0/3",
+		"CHANGELOG · 6/8 critères conformes, 0 inconnus", "aucune section [Unreleased]", "Outillage · 0/4",
 		"sections trouvées 1/8", "Listes de chemins indisponibles : pas de clone local.", "attribués à personne"} {
 		if !strings.Contains(section, want) {
 			t.Errorf("French conventions section without %q", want)
@@ -142,7 +142,7 @@ func TestConventionsReviewFiles(t *testing.T) {
 	// One card per repository: each criterion with its identifier and its label (to look at, or among the
 	// conforming ones), never a column per criterion.
 	assertContains(t, w, "CL9", "CHANGELOG section of the milestone", "RD2", "installation section of the README",
-		"DOC3", "INDEX exhaustive", "no commit outside a pull request", "/14 criteria conforming")
+		"DOC3", "INDEX exhaustive", "no commit outside a pull request", "/15 criteria conforming")
 	assertNotContains(t, w, "<th scope=\"col\">CL9")
 }
 
