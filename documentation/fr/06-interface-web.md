@@ -87,7 +87,11 @@ Toutes les pages ont la même barre de navigation (DaisyUI `navbar`) : logo, nom
 `watchoo-theme` ; par défaut, celui du système, `prefers-color-scheme`). Sous 1024 px de large, les
 liens puis l'état des synchros passent chacun sur leur propre ligne. Depuis 1.7.1, la barre reste collée en
 haut de l'écran pendant le défilement (sa hauteur, variable, est mesurée par `static/app.js` pour coller
-les sommaires juste dessous et arrêter les ancres sous elle). Les dates sont relatives
+les sommaires juste dessous et arrêter les ancres sous elle). Quand les conventions sont activées, le survol du lien **Conventions** (ou
+le focus au clavier) ouvre un sous-menu avec ses trois pages, « Par dépôt », « Par contributeur » et
+« Revue de jalon », la page affichée étant mise en évidence ; un clic sur le lien lui-même ouvre toujours
+« Par dépôt ». Les liens passent à la ligne quand la place manque, au lieu de défiler de côté, pour ne pas
+couper le sous-menu. Les dates sont relatives
 (« il y a 2 h »), avec l'heure locale (fuseau d'affichage) en infobulle. Page introuvable (404) et
 erreurs (500…) : pages dans la langue de l'espace, sans détail interne (le détail est dans le journal de `serve`).
 
@@ -712,6 +716,12 @@ distinctes** reliées par des onglets (« Par dépôt » `/conventions`, « Par 
 sous la barre de navigation ; chaque page ne calcule que ce qu'elle montre, et l'entrée « Conventions » de
 la navigation reste active sur les trois. Une adresse d'avant (`/conventions?milestone=vX.Y.Z`) est
 redirigée vers la revue de ce jalon.
+Ces pages sont calculées à la lecture et peuvent prendre quelques secondes : un clic sur un lien qui y mène
+(entrée « Conventions » de la navigation, onglets, « Tous les dépôts » sur la page d'un dépôt) ou l'envoi du
+sélecteur de jalon couvre la page courante d'un **voile de chargement** (le hibou de l'icône, dont les yeux clignent et regardent de côté, « Chargement… » et une
+phrase qui explique l'attente ; `role="status"`), affiché après 150 ms pour qu'une réponse rapide ne
+clignote pas, et retiré au retour arrière. Liens et formulaires portent `data-loading` ; `static/app.js`
+place le voile par le CSSOM (permis par la CSP).
 
 - **Par dépôt** : dans l'ordre de l'espace, jamais triés par conformité : commits conformes (CC1), branches
   conformes (BR1) et nombre à revoir, titres de pull request conformes (ouvertes et fusionnées à part,
@@ -793,6 +803,7 @@ sont la référence, tous les autres en sont tirés :
 | `watchoo-logo-final-nom-dark.svg` | Hibou et nom, pour fond sombre (README, en-tête des pages en thème sombre) |
 | `watchoo-logo-final-light-nom-dark.svg` | Nom seul, pour fond sombre |
 | `watchoo-icone.svg` | Hibou sur un carré blanc arrondi : favicon SVG, manifeste web, source des icônes PNG et ICO |
+| `watchoo-icone-anime.svg` | La même icône aux yeux animés (clignements, regard de côté ; animation SMIL, sans script ni feuille de style) : voile de chargement de l'interface web |
 | `favicon.ico` | Favicon : 16, 32 et 48 px |
 | `apple-touch-icon.png` | Raccourci sur l'écran d'accueil iOS (180 px, fond blanc opaque) |
 | `icon-192.png`, `icon-512.png` | Manifeste web |

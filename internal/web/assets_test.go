@@ -97,7 +97,7 @@ func TestManifest(t *testing.T) {
 
 // TestLogoCopies checks that the embedded logos are identical to assets/logo (otherwise: make logo).
 func TestLogoCopies(t *testing.T) {
-	for _, name := range []string{"watchoo-icone.svg", "watchoo-logo-final-nom.svg", "watchoo-logo-final-nom-dark.svg",
+	for _, name := range []string{"watchoo-icone.svg", "watchoo-icone-anime.svg", "watchoo-logo-final-nom.svg", "watchoo-logo-final-nom-dark.svg",
 		"favicon.ico", "apple-touch-icon.png", "icon-192.png", "icon-512.png"} {
 		want, err := os.ReadFile(filepath.Join("..", "..", "assets", "logo", name))
 		if err != nil {

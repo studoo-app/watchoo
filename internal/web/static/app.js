@@ -524,3 +524,68 @@
     }
   }
 })();
+
+// Voile de chargement : une page longue à calculer côté serveur (conventions) n'affiche rien tant qu'elle
+// n'est pas prête. Au clic d'un lien [data-loading] (clic simple, même onglet) ou à l'envoi d'un
+// formulaire [data-loading], le voile #page-loading du layout couvre la page après un court délai (pas de
+// clignotement pour une réponse rapide). Il est retiré au retour arrière (page servie par le cache du
+// navigateur). Style fixé par le CSSOM (permis par la CSP), aucune donnée lue ni écrite.
+(function () {
+  "use strict";
+
+  var veil = document.getElementById("page-loading");
+  if (!veil) {
+    return;
+  }
+  var timer = null;
+
+  function show() {
+    if (timer) {
+      return;
+    }
+    timer = window.setTimeout(function () {
+      var st = veil.style;
+      st.position = "fixed";
+      st.inset = "0";
+      st.zIndex = "60";
+      veil.classList.remove("hidden");
+      document.body.setAttribute("aria-busy", "true");
+    }, 150);
+  }
+
+  function hide() {
+    if (timer) {
+      window.clearTimeout(timer);
+      timer = null;
+    }
+    veil.classList.add("hidden");
+    document.body.removeAttribute("aria-busy");
+  }
+
+  document.addEventListener("click", function (ev) {
+    var a = ev.target && ev.target.closest ? ev.target.closest("a[data-loading]") : null;
+    if (!a || ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey ||
+        (a.target && a.target !== "_self")) {
+      return;
+    }
+    show();
+  });
+
+  document.addEventListener("submit", function (ev) {
+    if (!ev.defaultPrevented && ev.target && ev.target.matches && ev.target.matches("form[data-loading]")) {
+      show();
+    }
+  });
+
+  window.addEventListener("pageshow", hide);
+})();
+
+// Sous-menu « Conventions » de la navigation (dropdown-hover de DaisyUI) : DaisyUI écarte le sous-menu de
+// 0,5 rem de son entrée ; la souris qui s'arrête dans cet écart quitte le survol et le sous-menu se ferme.
+// Le sous-menu est collé à l'entrée par le CSSOM (la CSP refuse les attributs style).
+(function () {
+  var sub = document.querySelector("#nav-conventions > .dropdown-content");
+  if (sub) {
+    sub.style.marginTop = "0";
+  }
+})();

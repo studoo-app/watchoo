@@ -39,6 +39,11 @@ var webTexts = map[string]entry{
 	"web.js.total":   {"Total: {n}", "Total : {n}"},
 
 	// Nombres (fonction de template tn).
+	"web.loading.title": {"Loading…", "Chargement…"},
+	"web.loading.conventions": {
+		"The conventions are computed from the local clones: this can take a few seconds.",
+		"Les conventions sont calculées à partir des clones locaux : cela peut prendre quelques secondes.",
+	},
 	"web.n.commit.one":                {"%d commit", "%d commit"},
 	"web.n.commit.other":              {"%d commits", "%d commits"},
 	"web.n.commit_not_analyzed.one":   {"%d commit not analyzed yet.", "%d commit pas encore analysé."},

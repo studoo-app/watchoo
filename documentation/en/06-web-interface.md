@@ -88,7 +88,10 @@ and the light/dark theme selector (the choice is kept in `localStorage`, key `wa
 default, the system's, `prefers-color-scheme`). Below 1024 px wide, the links then the sync status each
 move to their own line. Since 1.7.1, the bar stays stuck at the top of the screen while scrolling (its
 height, which varies, is measured by `static/app.js` to stick the outlines right below it and stop the
-anchors under it). Dates are relative ("2 h ago"), with the local time (display
+anchors under it). When the conventions are enabled, hovering the **Conventions** link (or focusing it with
+the keyboard) opens a sub-menu with its three pages, "By repository", "By contributor" and "Milestone
+review", the page shown being highlighted; a click on the link itself still opens "By repository". The links
+wrap onto a second line when they lack room, instead of scrolling sideways, so as not to cut the sub-menu. Dates are relative ("2 h ago"), with the local time (display
 timezone) as tooltip. Page not found (404) and errors (500…): pages in the workspace's language, with no internal detail
 (the detail is in the `serve` log).
 
@@ -700,6 +703,12 @@ distinct pages** linked by tabs ("By repository" `/conventions`, "By contributor
 "Milestone review" `/conventions/milestone`), in place of the outline stuck below the navigation bar; each
 page computes only what it shows, and the "Conventions" navigation entry stays active on all three. An
 address from before (`/conventions?milestone=vX.Y.Z`) is redirected to the review of that milestone.
+These pages are computed when read and can take a few seconds: a click on a link that leads to them (the
+"Conventions" entry of the navigation, the tabs, "All the repositories" on a repository page) or the
+submission of the milestone selector covers the current page with a **loading veil** (the owl of the icon, whose eyes blink and look aside, "Loading…"
+and a sentence that explains the wait; `role="status"`), shown after 150 ms so that a fast answer does not
+flicker, and removed on a back navigation. Links and forms carry `data-loading`; `static/app.js` positions
+the veil through the CSSOM (allowed by the CSP).
 
 - **By repository**: in the order of the workspace, never sorted by conformity: conforming commits (CC1),
   conforming branches (BR1) and the number to review, conforming pull request titles (open and merged
@@ -778,6 +787,7 @@ others are derived from them:
 | `watchoo-logo-final-nom-dark.svg` | Owl and name, for dark background (README, header of the pages in dark theme) |
 | `watchoo-logo-final-light-nom-dark.svg` | Name alone, for dark background |
 | `watchoo-icone.svg` | Owl on a rounded white square: SVG favicon, web manifest, source of the PNG and ICO icons |
+| `watchoo-icone-anime.svg` | The same icon with moving eyes (blinks, glance aside; SMIL animation, no script nor style sheet): loading veil of the web interface |
 | `favicon.ico` | Favicon: 16, 32 and 48 px |
 | `apple-touch-icon.png` | Home screen shortcut on iOS (180 px, opaque white background) |
 | `icon-192.png`, `icon-512.png` | Web manifest |

@@ -55,10 +55,10 @@ func TestConventionsPageDisabled(t *testing.T) {
 	assertNotContains(t, e.get("/"), `href="/conventions"`)
 	on, _ := conventionsEnv(t)
 	assertContains(t, on.get("/"), `href="/conventions"`)
-	assertContains(t, on.get("/conventions"), `href="/conventions" class="whitespace-nowrap menu-active"`, `aria-current="page">Conventions`)
+	assertContains(t, on.get("/conventions"), `href="/conventions" data-loading class="whitespace-nowrap menu-active"`, `aria-current="page">Conventions`)
 	// The navigation entry stays active on the two other pages.
 	for _, path := range []string{"/conventions/contributors", "/conventions/milestone"} {
-		assertContains(t, on.get(path), `href="/conventions" class="whitespace-nowrap menu-active"`)
+		assertContains(t, on.get(path), `href="/conventions" data-loading class="whitespace-nowrap menu-active"`)
 	}
 	// Disabled, a milestone parameter is ignored (no data, no error).
 	assertStatus(t, e.get("/conventions/milestone?milestone=v9.9.9"), http.StatusOK)
@@ -71,9 +71,9 @@ func TestConventionsPage(t *testing.T) {
 	body := w.Body.String()
 	assertContains(t, w, `id="conventions-repos"`, "Alice Martin", `href="`+repoPath(ids.Alice)+`"`,
 		// Three pages linked by a menu, this one current.
-		`id="conventions-tabs"`, `href="/conventions" class="whitespace-nowrap menu-active" aria-current="page">By repository`,
-		`href="/conventions/contributors" class="whitespace-nowrap">By contributor`,
-		`href="/conventions/milestone" class="whitespace-nowrap">Milestone review`,
+		`id="conventions-tabs"`, `href="/conventions" data-loading class="whitespace-nowrap menu-active" aria-current="page">By repository`,
+		`href="/conventions/contributors" data-loading class="whitespace-nowrap">By contributor`,
+		`href="/conventions/milestone" data-loading class="whitespace-nowrap">Milestone review`,
 		// alice: 1/4 conforming commits, 0/1 open and 0/1 merged PR titles, 0/2 tags.
 		"1/4 (25%)", "open 0/1", "merged 0/1", "0/2",
 		// Milestones: v1.0 designates v1.0.0 under a nonconforming name.
@@ -89,7 +89,7 @@ func TestConventionsPage(t *testing.T) {
 	w = e.get("/conventions/contributors")
 	assertStatus(t, w, http.StatusOK)
 	assertContains(t, w, `id="conventions-contributors"`, "<title>Conventions · By contributor · ",
-		`href="/conventions/contributors" class="whitespace-nowrap menu-active" aria-current="page">By contributor`,
+		`href="/conventions/contributors" data-loading class="whitespace-nowrap menu-active" aria-current="page">By contributor`,
 		`href="`+contributorPath(e.contributorIDs()["Alice Martin"])+`"`, "never sorted by conformity",
 		"unknown (no clone or no final tag)")
 	assertNotContains(t, w, `id="conventions-repos"`, `id="conventions-milestone"`)
@@ -99,7 +99,7 @@ func TestConventionsPage(t *testing.T) {
 	w = e.get("/conventions/milestone")
 	assertStatus(t, w, http.StatusOK)
 	assertContains(t, w, `id="conventions-milestone"`, `action="/conventions/milestone"`,
-		`href="/conventions/milestone" class="whitespace-nowrap menu-active" aria-current="page">Milestone review`,
+		`href="/conventions/milestone" data-loading class="whitespace-nowrap menu-active" aria-current="page">Milestone review`,
 		`<option value="v1.0.0" selected>`, "Review of the milestone v1.0.0", "Not evaluable: missing start date.")
 	assertNotContains(t, w, `id="conventions-repos"`, `id="conventions-contributors"`)
 	assertNoConventionsLeak(t, "/conventions/milestone", w.Body.String())
@@ -293,4 +293,43 @@ func TestConventionsLayout(t *testing.T) {
 	assertContains(t, fr.get("/conventions/milestone?milestone=v1.0.0"), "À propos de ces chiffres",
 		`aria-label="Critères à regarder"`, `aria-label="Vues des conventions"`)
 	assertContains(t, fr.get("/conventions"), "Détail")
+}
+
+// Loading veil: the links and the form that lead to the conventions pages, long to compute, carry
+// data-loading; the veil of the layout is there, hidden, with its text in both languages.
+func TestConventionsLoadingVeil(t *testing.T) {
+	e, ids := conventionsPullsEnv(t)
+	w := e.get("/conventions/milestone")
+	assertContains(t, w, `id="page-loading" class="hidden`, `role="status"`, "Loading…",
+		`<img src="/static/watchoo-icone-anime.svg" alt="" width="64" height="64" class="size-16">`,
+		"The conventions are computed from the local clones",
+		`href="/conventions" data-loading class="whitespace-nowrap menu-active"`,   // navigation entry
+		`href="/conventions/contributors" data-loading class="whitespace-nowrap">`, // tab
+		`action="/conventions/milestone" data-loading`)
+	assertContains(t, e.get(repoPath(ids.Alice)), `href="/conventions" data-loading>`)
+	fr, _ := conventionsPullsEnv(t, withLang("fr"))
+	assertContains(t, fr.get("/conventions"), "Chargement…", "Les conventions sont calculées à partir des clones locaux")
+}
+
+// TestConventionsNavMenu vérifie le sous-menu « Conventions » de la barre de navigation : les trois pages,
+// la page affichée marquée, aucun sous-menu quand les conventions sont désactivées.
+func TestConventionsNavMenu(t *testing.T) {
+	on, _ := conventionsEnv(t)
+	w := on.get("/")
+	assertContains(t, w, `id="nav-conventions" class="dropdown dropdown-hover"`,
+		`class="dropdown-content menu menu-sm bg-base-100 rounded-box shadow-md w-56" aria-label="Conventions"`,
+		`<li><a href="/conventions" data-loading>By repository</a></li>`,
+		`<li><a href="/conventions/contributors" data-loading>By contributor</a></li>`,
+		`<li><a href="/conventions/milestone" data-loading>Milestone review</a></li>`)
+	assertNotContains(t, w, `class="menu-active" aria-current="page"`)
+	assertContains(t, on.get("/conventions"),
+		`<li><a href="/conventions" data-loading class="menu-active">By repository</a></li>`)
+	assertContains(t, on.get("/conventions/contributors"),
+		`<a href="/conventions/contributors" data-loading class="menu-active" aria-current="page">By contributor</a></li>`)
+	assertContains(t, on.get("/conventions/milestone"),
+		`<a href="/conventions/milestone" data-loading class="menu-active" aria-current="page">Milestone review</a></li>`)
+	fr, _ := conventionsEnv(t, withLang("fr"))
+	assertContains(t, fr.get("/"), `data-loading>Par dépôt</a>`, `data-loading>Par contributeur</a>`, `data-loading>Revue de jalon</a>`)
+	off := newTestEnv(t)
+	assertNotContains(t, off.get("/"), `id="nav-conventions"`)
 }
