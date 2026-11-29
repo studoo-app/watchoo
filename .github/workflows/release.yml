@@ -63,8 +63,8 @@ jobs:
       # Comme la CI : version et empreinte de internal/web/tailwind/VERSIONS.
       - name: Installation de la CLI Tailwind CSS
         env:
-          TAILWIND_VERSION: '4.3.3'
-          TAILWIND_SHA256: 'dc61b3ac6b8c9ca874c0cc4c57b2409791a64c5540404ca5f5367360babc313a'
+          TAILWIND_VERSION: '4.3.5'
+          TAILWIND_SHA256: 'e47695cee3f0d90623a91f3939b08bdee610eb5ad99340adff9d4145b284d6cc'
         run: |
           mkdir -p "$RUNNER_TEMP/tailwind"
           curl -fsSL --proto '=https' --tlsv1.2 -o "$RUNNER_TEMP/tailwind/tailwindcss" \

@@ -18,4 +18,4 @@ static/vendor/chart-4.6.1.umd.min.js  4.6.1  87364cc2b2a76a6684929e7d6b80b18a897
 static/vendor/chart-4.6.1.LICENSE.md  4.6.1  41a84aa2caba645f966a18d9c2056b73e6d3a81d80bc0046bc0011a2634d4cce  npm chart.js@4.6.1 (LICENSE.md, MIT)
 tailwind/daisyui.mjs  5.7.50  d69de07c7463bb1f41548e2688f88ee105cdadf9779fce5b3c47b3bfaa6be472  github saadeghi/daisyui v5.7.50 (asset daisyui.mjs)
 tailwind/daisyui.LICENSE  5.7.50  8709e3ac65c84637c422dc8082b893d9997fce093751c77b2f1983bf29dbf9ea  github saadeghi/daisyui v5.7.50 (LICENSE, MIT)
-tailwindcss  4.3.3  dc61b3ac6b8c9ca874c0cc4c57b2409791a64c5540404ca5f5367360babc313a  github tailwindlabs/tailwindcss v4.3.3 (asset tailwindcss-linux-x64, CI)
+tailwindcss  4.3.5  e47695cee3f0d90623a91f3939b08bdee610eb5ad99340adff9d4145b284d6cc  github tailwindlabs/tailwindcss v4.3.5 (asset tailwindcss-linux-x64, CI)

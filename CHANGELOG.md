@@ -22,6 +22,13 @@ PATCH (see [Skills](documentation/en/11-skills.md#versions-and-changelogmd)).
   "By contributor" (`/conventions/contributors`) and "Milestone review" (`/conventions/milestone?milestone=`),
   in place of one long page with a sticky outline; each page computes only what it shows. An old
   `/conventions?milestone=` address is redirected to the milestone review.
+- Conventions: a **loading veil** (the Watchoo owl blinking and glancing aside, "Loading…", with a sentence on the wait) covers the page while a
+  conventions page is computed, after a click on a link that leads to it or on the milestone selector.
+- Navigation bar: hovering « Conventions » opens a sub-menu with the three conventions pages (By
+  repository, By contributor, Milestone review); on a narrow screen the links wrap onto a second line
+  instead of scrolling sideways.
+- Build: the standalone Tailwind CSS CLI moves from 4.3.3 to 4.3.5 (CI, release workflow, `internal/web/tailwind/VERSIONS`);
+  `app.css` is regenerated with it.
 
 ## [1.9.0] - 2026-11-14
 

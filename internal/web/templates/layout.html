@@ -45,12 +45,22 @@
       <button type="submit" name="lang" value="en" class="btn btn-ghost btn-xs join-item {{if eq .Lang "en"}}btn-active{{end}}" title="{{t "web.layout.lang_en"}}"{{if eq .Lang "en"}} aria-pressed="true"{{else}} aria-pressed="false"{{end}}>EN</button>
       <button type="submit" name="lang" value="fr" class="btn btn-ghost btn-xs join-item {{if eq .Lang "fr"}}btn-active{{end}}" title="{{t "web.layout.lang_fr"}}"{{if eq .Lang "fr"}} aria-pressed="true"{{else}} aria-pressed="false"{{end}}>FR</button>
     </form>
-    <nav aria-label="{{t "web.layout.nav_aria"}}" class="order-3 w-full overflow-x-auto lg:w-auto">
-      <ul class="menu menu-horizontal menu-sm sm:menu-md flex-nowrap px-0 lg:px-1 gap-1">
+    <nav aria-label="{{t "web.layout.nav_aria"}}" class="order-3 w-full lg:w-auto">
+      <ul class="menu menu-horizontal menu-sm sm:menu-md flex-wrap px-0 lg:px-1 gap-1">
         <li><a href="/" class="whitespace-nowrap {{if eq .Nav "dashboard"}}menu-active{{end}}"{{if eq .Nav "dashboard"}} aria-current="page"{{end}}>{{t "web.nav.dashboard"}}</a></li>
         <li><a href="/contributors" class="whitespace-nowrap {{if eq .Nav "contributors"}}menu-active{{end}}"{{if eq .Nav "contributors"}} aria-current="page"{{end}}>{{t "web.nav.contributors"}}</a></li>
         {{if .Diagnostic}}<li><a href="/diagnostic" class="whitespace-nowrap {{if eq .Nav "diagnostic"}}menu-active{{end}}"{{if eq .Nav "diagnostic"}} aria-current="page"{{end}}>{{t "web.nav.diagnostic"}}</a></li>{{end}}
-        {{if .Conventions}}<li><a href="/conventions" class="whitespace-nowrap {{if eq .Nav "conventions"}}menu-active{{end}}"{{if eq .Nav "conventions"}} aria-current="page"{{end}}>{{t "web.nav.conventions"}}</a></li>{{end}}
+        {{- /* Conventions : sous-menu des trois pages, ouvert au survol ou au focus clavier (dropdown-hover
+             de DaisyUI). La barre ne défile plus horizontalement (flex-wrap) : un conteneur à défilement
+             couperait le sous-menu. */}}
+        {{if .Conventions}}<li id="nav-conventions" class="dropdown dropdown-hover">
+          <a href="/conventions" data-loading class="whitespace-nowrap {{if eq .Nav "conventions"}}menu-active{{end}}"{{if eq .Path "/conventions"}} aria-current="page"{{end}}>{{t "web.nav.conventions"}}</a>
+          <ul class="dropdown-content menu menu-sm bg-base-100 rounded-box shadow-md w-56" aria-label="{{t "web.nav.conventions"}}">
+            <li><a href="/conventions" data-loading{{if eq .Path "/conventions"}} class="menu-active"{{end}}>{{t "web.conv.repos_title"}}</a></li>
+            <li><a href="/conventions/contributors" data-loading{{if eq .Path "/conventions/contributors"}} class="menu-active" aria-current="page"{{end}}>{{t "web.conv.contributors_title"}}</a></li>
+            <li><a href="/conventions/milestone" data-loading{{if eq .Path "/conventions/milestone"}} class="menu-active" aria-current="page"{{end}}>{{t "web.conv.review_title"}}</a></li>
+          </ul>
+        </li>{{end}}
         <li><a href="/settings/repos" class="whitespace-nowrap {{if eq .Nav "settings"}}menu-active{{end}}"{{if eq .Nav "settings"}} aria-current="page"{{end}}>{{t "web.nav.settings"}}</a></li>
       </ul>
     </nav>
@@ -78,6 +88,15 @@
     </p>
     <p>{{t "web.footer.credit"}}</p>
   </footer>
+  {{/* Voile de chargement (static/app.js) : affiché au clic d'un lien ou à l'envoi d'un formulaire
+       [data-loading] vers une page longue à calculer (conventions). Position et plan fixés par le CSSOM. */}}
+  <div id="page-loading" class="hidden grid place-items-center bg-base-200" role="status" aria-live="polite">
+    <div class="flex flex-col items-center gap-3 px-4 text-center">
+      <img src="/static/watchoo-icone-anime.svg" alt="" width="64" height="64" class="size-16">
+      <p class="font-semibold">{{t "web.loading.title"}}</p>
+      <p class="text-sm text-base-content/70">{{t "web.loading.conventions"}}</p>
+    </div>
+  </div>
   <script type="application/json" id="watchoo-texts">{{jsTexts}}</script>
   {{block "scripts" .}}{{end}}
 </body>
